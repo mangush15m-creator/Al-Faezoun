@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#0f1e33"/>
+<meta name="robots" content="noindex,nofollow"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="icon" type="image/x-icon" href="favicon.ico"/>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png"/>
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
+<title>بوابة الموظفين — مدرسة الفائزون الحديثة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+:root{--navy:#1b2f4e;--navy-dark:#0f1e33;--gold:#e8a020;--gold-light:#f5bc4a;--off:#f9f7f3;--muted:#666;--red:#c0392b}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Cairo',sans-serif;background:var(--off);color:#222;min-height:100vh}
+.hidden{display:none!important}
+.topbar{background:var(--navy-dark);border-bottom:2px solid var(--gold);padding:0 20px;height:64px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}
+.brand img{width:42px;height:42px;border-radius:50%;background:#fff;padding:2px;object-fit:contain}
+.brand strong{font-size:15px}
+.btn{background:var(--gold);color:var(--navy-dark);border:0;border-radius:10px;padding:11px 20px;font:700 15px 'Cairo',sans-serif;cursor:pointer;transition:.2s}
+.btn:hover{background:var(--gold-light)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4);padding:8px 14px;font-size:13px}
+.btn.danger{background:transparent;color:var(--red);border:1px solid var(--red);padding:5px 10px;font-size:12px}
+.login-wrap{min-height:calc(100vh - 64px);display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,var(--navy-dark),var(--navy))}
+.card{background:#fff;border-radius:18px;padding:32px;width:100%;max-width:400px;box-shadow:0 16px 48px rgba(0,0,0,.25)}
+.card h1{font-size:22px;color:var(--navy-dark);margin-bottom:6px}
+.card p.sub{color:var(--muted);font-size:14px;margin-bottom:22px}
+label{display:block;font-size:13px;font-weight:600;color:var(--navy-dark);margin:0 0 6px}
+input,textarea{width:100%;padding:12px 14px;border:1.5px solid #ddd8cc;border-radius:10px;font:15px 'Cairo',sans-serif;margin-bottom:14px;background:var(--off)}
+input:focus,textarea:focus{outline:0;border-color:var(--gold);background:#fff}
+input[dir=ltr]{text-align:left}
+.msg{font-size:13px;min-height:20px;margin-bottom:10px}
+.msg.err{color:var(--red)} .msg.ok{color:#1e8449}
+.link{background:none;border:0;color:var(--navy);font:600 13px 'Cairo',sans-serif;cursor:pointer;text-decoration:underline;margin-top:12px}
+.back{display:block;text-align:center;margin-top:16px;font-size:13px;color:var(--muted);text-decoration:none}
+.portal{max-width:900px;margin:0 auto;padding:28px 18px 60px}
+.hello{font-size:22px;font-weight:900;color:var(--navy-dark);margin-bottom:4px}
+.role{display:inline-block;background:var(--navy);color:#fff;font-size:12px;padding:3px 12px;border-radius:100px;margin-bottom:24px}
+h2{font-size:18px;color:var(--navy-dark);margin:28px 0 12px;display:flex;align-items:center;gap:8px}
+.item{background:#fff;border-radius:14px;padding:16px 18px;margin-bottom:10px;border-right:4px solid var(--gold);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.item h3{font-size:16px;color:var(--navy-dark);margin-bottom:4px}
+.item .meta{font-size:12px;color:var(--muted);margin-bottom:6px}
+.item .body{font-size:14px;line-height:1.8;white-space:pre-wrap}
+.item a.doc{color:var(--navy);font-weight:700;text-decoration:none}
+.item-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.empty{color:var(--muted);font-size:14px;padding:10px 0}
+.admin-box{background:#fff;border:2px dashed var(--gold);border-radius:14px;padding:18px;margin-bottom:14px}
+.admin-box h3{font-size:15px;margin-bottom:12px;color:var(--navy-dark)}
+.setup{background:#fff3cd;color:#664d03;padding:16px;border-radius:12px;font-size:14px;line-height:1.8;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="brand" href="index.html"><img src="logo.jpg" alt="شعار المدرسة"/><strong>مدرسة الفائزون الحديثة</strong></a>
+  <button class="btn ghost hidden" id="logoutBtn">تسجيل الخروج</button>
+</div>
+
+<!-- LOGIN -->
+<div class="login-wrap" id="loginView">
+  <div class="card">
+    <h1>🔒 بوابة الموظفين</h1>
+    <p class="sub">سجّل الدخول للوصول إلى الصفحات الخاصة بالمدرسة.</p>
+    <div class="setup hidden" id="setupWarn">لم يتم ربط الموقع بـ Firebase بعد. افتح الملف <b dir="ltr">firebase-config.js</b> والصق إعدادات مشروعك فيه.</div>
+    <form id="loginForm">
+      <label for="email">البريد الإلكتروني</label>
+      <input id="email" type="email" dir="ltr" autocomplete="username" required/>
+      <label for="password">كلمة المرور</label>
+      <input id="password" type="password" dir="ltr" autocomplete="current-password" required/>
+      <div class="msg" id="loginMsg"></div>
+      <button class="btn" style="width:100%" id="loginBtn" type="submit">دخول</button>
+    </form>
+    <div style="text-align:center"><button class="link" id="resetBtn" type="button">نسيت كلمة المرور؟</button></div>
+    <a class="back" href="index.html">← العودة إلى الموقع</a>
+  </div>
+</div>
+
+<!-- PORTAL -->
+<div class="portal hidden" id="portalView">
+  <div class="hello" id="hello">مرحباً</div>
+  <span class="role" id="roleTag"></span>
+
+  <h2>📢 الإعلانات</h2>
+  <div class="admin-box hidden" id="annAdmin">
+    <h3>إضافة إعلان جديد</h3>
+    <label for="annTitle">العنوان</label><input id="annTitle" maxlength="120"/>
+    <label for="annBody">النص</label><textarea id="annBody" rows="4" maxlength="2000"></textarea>
+    <button class="btn" id="annAdd">نشر الإعلان</button>
+  </div>
+  <div id="annList"><div class="empty">جاري التحميل...</div></div>
+
+  <h2>📁 المستندات والروابط</h2>
+  <div class="admin-box hidden" id="docAdmin">
+    <h3>إضافة رابط مستند</h3>
+    <label for="docTitle">اسم المستند</label><input id="docTitle" maxlength="120"/>
+    <label for="docUrl">الرابط (Google Drive وغيره)</label><input id="docUrl" type="url" dir="ltr" placeholder="https://"/>
+    <button class="btn" id="docAdd">إضافة</button>
+  </div>
+  <div id="docList"><div class="empty">جاري التحميل...</div></div>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,collection,query,orderBy,onSnapshot,addDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {firebaseConfig} from "./firebase-config.js";
+
+const $=id=>document.getElementById(id);
+const configured=!String(firebaseConfig.apiKey).startsWith("PASTE");
+if(!configured){ $("setupWarn").classList.remove("hidden"); $("loginBtn").disabled=true; }
+
+const errAr={
+ "auth/invalid-credential":"البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+ "auth/invalid-email":"البريد الإلكتروني غير صالح.",
+ "auth/user-disabled":"هذا الحساب موقوف.",
+ "auth/too-many-requests":"محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.",
+ "auth/network-request-failed":"لا يوجد اتصال بالإنترنت."
+};
+const say=(m,cls)=>{const e=$("loginMsg");e.textContent=m;e.className="msg "+(cls||"")};
+
+if(configured){
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+let unsubs=[];
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault(); say(""); $("loginBtn").disabled=true;
+  try{ await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value); }
+  catch(err){ say(errAr[err.code]||"تعذر تسجيل الدخول.","err"); }
+  $("loginBtn").disabled=false;
+});
+$("resetBtn").addEventListener("click",async()=>{
+  const em=$("email").value.trim();
+  if(!em){ say("اكتب بريدك الإلكتروني أولاً ثم اضغط «نسيت كلمة المرور».","err"); return; }
+  try{ await sendPasswordResetEmail(auth,em); say("تم إرسال رابط إعادة التعيين إلى بريدك.","ok"); }
+  catch(err){ say(errAr[err.code]||"تعذر الإرسال.","err"); }
+});
+$("logoutBtn").addEventListener("click",()=>signOut(auth));
+
+const fmt=ts=>ts&&ts.toDate?ts.toDate().toLocaleDateString("ar",{year:"numeric",month:"long",day:"numeric"}):"";
+const safeUrl=u=>{try{const x=new URL(u);return (x.protocol==="https:"||x.protocol==="http:")?x.href:null}catch{return null}};
+
+function render(listEl,snap,isAdmin,colName,build){
+  listEl.replaceChildren();
+  if(snap.empty){ const d=document.createElement("div"); d.className="empty"; d.textContent="لا يوجد شيء حتى الآن."; listEl.append(d); return; }
+  snap.forEach(s=>{
+    const v=s.data(), item=document.createElement("div"); item.className="item";
+    const row=document.createElement("div"); row.className="item-row";
+    const main=document.createElement("div"); build(main,v); row.append(main);
+    if(isAdmin){
+      const del=document.createElement("button"); del.className="btn danger"; del.textContent="حذف";
+      del.onclick=async()=>{ if(confirm("حذف هذا العنصر؟")) await deleteDoc(doc(db,colName,s.id)); };
+      row.append(del);
+    }
+    item.append(row); listEl.append(item);
+  });
+}
+
+onAuthStateChanged(auth,async user=>{
+  unsubs.forEach(u=>u()); unsubs=[];
+  if(!user){ $("loginView").classList.remove("hidden"); $("portalView").classList.add("hidden"); $("logoutBtn").classList.add("hidden"); return; }
+  let profile=null;
+  try{ const s=await getDoc(doc(db,"users",user.uid)); profile=s.exists()?s.data():null; }catch{}
+  if(!profile){
+    await signOut(auth);
+    say("هذا الحساب غير مفعّل كموظف. تواصل مع الإدارة.","err");
+    return;
+  }
+  const isAdmin=profile.role==="admin";
+  $("loginView").classList.add("hidden"); $("portalView").classList.remove("hidden"); $("logoutBtn").classList.remove("hidden");
+  $("hello").textContent="مرحباً "+(profile.name||user.email);
+  $("roleTag").textContent=isAdmin?"مدير":"موظف";
+  $("annAdmin").classList.toggle("hidden",!isAdmin);
+  $("docAdmin").classList.toggle("hidden",!isAdmin);
+
+  unsubs.push(onSnapshot(query(collection(db,"announcements"),orderBy("createdAt","desc")),
+    snap=>render($("annList"),snap,isAdmin,"announcements",(m,v)=>{
+      const h=document.createElement("h3"); h.textContent=v.title||""; 
+      const meta=document.createElement("div"); meta.className="meta"; meta.textContent=fmt(v.createdAt);
+      const b=document.createElement("div"); b.className="body"; b.textContent=v.body||"";
+      m.append(h,meta,b);
+    }),()=>{$("annList").textContent="تعذر تحميل الإعلانات."}));
+  unsubs.push(onSnapshot(query(collection(db,"documents"),orderBy("createdAt","desc")),
+    snap=>render($("docList"),snap,isAdmin,"documents",(m,v)=>{
+      const u=safeUrl(v.url), a=document.createElement(u?"a":"span"); a.className="doc"; a.textContent="📄 "+(v.title||"مستند");
+      if(u){a.href=u;a.target="_blank";a.rel="noopener noreferrer"}
+      const meta=document.createElement("div"); meta.className="meta"; meta.textContent=fmt(v.createdAt);
+      m.append(a,meta);
+    }),()=>{$("docList").textContent="تعذر تحميل المستندات."}));
+});
+
+$("annAdd").addEventListener("click",async()=>{
+  const t=$("annTitle").value.trim(), b=$("annBody").value.trim();
+  if(!t||!b) return;
+  await addDoc(collection(db,"announcements"),{title:t,body:b,createdAt:serverTimestamp(),author:auth.currentUser.uid});
+  $("annTitle").value=""; $("annBody").value="";
+});
+$("docAdd").addEventListener("click",async()=>{
+  const t=$("docTitle").value.trim(), u=safeUrl($("docUrl").value.trim());
+  if(!t||!u){ alert("اكتب اسم المستند ورابطاً صحيحاً يبدأ بـ https://"); return; }
+  await addDoc(collection(db,"documents"),{title:t,url:u,createdAt:serverTimestamp(),author:auth.currentUser.uid});
+  $("docTitle").value=""; $("docUrl").value="";
+});
+}
+</script>
+</body>
+</html>

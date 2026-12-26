@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isStaff() {
+      return request.auth != null &&
+             exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function isAdmin() {
+      return isStaff() &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /announcements/{id} {
+      allow read: if isStaff();
+      allow create, update, delete: if isAdmin();
+    }
+    match /documents/{id} {
+      allow read: if isStaff();
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}
