@@ -83,6 +83,7 @@ h2{font-size:18px;color:var(--navy-dark);margin:28px 0 12px;display:flex;align-i
 <div class="portal hidden" id="portalView">
   <div class="hello" id="hello">مرحباً</div>
   <span class="role" id="roleTag"></span>
+  <a id="dashLink" class="hidden" href="dashboard.html" style="display:block;background:#c9a227;color:#222;font-weight:700;text-align:center;padding:14px;border-radius:12px;margin-bottom:16px;text-decoration:none">📊 لوحة المالية</a>
 
   <h2>📢 الإعلانات</h2>
   <div class="admin-box hidden" id="annAdmin">
@@ -162,11 +163,12 @@ function render(listEl,snap,isAdmin,colName,build){
 onAuthStateChanged(auth,async user=>{
   unsubs.forEach(u=>u()); unsubs=[];
   if(!user){ $("loginView").classList.remove("hidden"); $("portalView").classList.add("hidden"); $("logoutBtn").classList.add("hidden"); return; }
-  let profile=null;
-  try{ const s=await getDoc(doc(db,"users",user.uid)); profile=s.exists()?s.data():null; }catch{}
+  let profile=null, dbg="";
+  try{ const s=await getDoc(doc(db,"users",user.uid)); profile=s.exists()?s.data():null; if(!profile) dbg="no document found for uid "+user.uid; }
+  catch(e){ dbg="error: "+(e.code||e.message); }
   if(!profile){
     await signOut(auth);
-    say("هذا الحساب غير مفعّل كموظف. تواصل مع الإدارة.","err");
+    say("هذا الحساب غير مفعّل كموظف. تواصل مع الإدارة.  ["+dbg+"]","err");
     return;
   }
   const isAdmin=profile.role==="admin";
@@ -174,6 +176,7 @@ onAuthStateChanged(auth,async user=>{
   $("hello").textContent="مرحباً "+(profile.name||user.email);
   $("roleTag").textContent=isAdmin?"مدير":"موظف";
   $("annAdmin").classList.toggle("hidden",!isAdmin);
+  $("dashLink").classList.toggle("hidden",!isAdmin);
   $("docAdmin").classList.toggle("hidden",!isAdmin);
 
   unsubs.push(onSnapshot(query(collection(db,"announcements"),orderBy("createdAt","desc")),
