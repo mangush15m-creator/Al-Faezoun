@@ -215,7 +215,12 @@ function parseLog(XLSX, wb) {
       tl: num(cell(row, I.tl)), notes: text(cell(row, I.notes)),
     });
   }
-  return { sheet: name, rows: out };
+  // a total line at the bottom of the sheet (no student name, equals the sum of all other lines) is not a payment
+  let totalRow = null;
+  const tot = out.reduce((a, l) => a + l.amount, 0);
+  const i = out.findIndex(l => !l.name && l.amount > 0 && Math.abs(l.amount - (tot - l.amount)) < 1);
+  if (i >= 0) totalRow = out.splice(i, 1)[0];
+  return { sheet: name, rows: out, totalRow };
 }
 
 
@@ -378,6 +383,7 @@ export function parseWorkbook(XLSX, wb) {
     add('info', att.sheet, 'لا يوجد عمود «الرسوم» لطلاب الملحقية', ['—']);
   if (L.count && Math.abs(L.total - P.paid) > 1)
     add('info', log.sheet, `مجموع سجل الدفعات (${Math.round(L.total).toLocaleString('en')}) يختلف عن مجموع المدفوع في ورقة الطلاب الخاص (${Math.round(P.paid).toLocaleString('en')})`, ['—'], 'قد يشمل السجل دفعات الشركات أو لا يكون محدّثاً');
+  if (log.totalRow) checks.push({ level: 'info', sheet: log.sheet, title: 'سطر المجموع في آخر ورقة السجل لم يُحسب كدفعة (كان سيضاعف الإجمالي)', count: 1, rows: [log.totalRow.row] });
   add('info', log.sheet, 'دفعات في السجل بدون تاريخ مفهوم', log.rows.filter(l => !l.date).map(l => l.row));
 
   checks.push(...sal.checks);

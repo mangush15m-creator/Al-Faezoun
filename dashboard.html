@@ -381,7 +381,7 @@ function renderKpis() {
     kpi('المحصَّل', fmt(P.paidOnFeeRows), `نسبة التحصيل ${pct(P.rate)}`, 'grn') +
     kpi('المتبقي على الطلاب', fmt(P.remaining), `${P.status.unpaid} لم يدفع · ${P.status.partial} جزئي`, 'red') +
     kpi('الديون السابقة', fmt(t.debts.total), `${t.debts.count} مدين`, 'red') +
-    kpi('إجمالي سجل الدفعات', fmt(t.log.total), `${t.log.count} دفعة`);
+    kpi('إجمالي السنة لكل الطلاب', fmt(P.fees + t.company.list + t.attache.list), `خاص ${fmt(P.fees)} + شركات (الفصل الأول) ${fmt(t.company.list)} + ملحقية ${fmt(t.attache.list)}`);
 }
 function renderTabs() {
   const TABS = mode === 'sal' ? TABS_SAL : mode === 'sd' ? TABS_SD : TABS_FIN;
