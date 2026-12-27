@@ -53,6 +53,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 12px;font-size:
 dialog label{display:block;margin:8px 0 3px;font-size:13px;color:var(--mut)}dialog input{width:100%}
 dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;padding:10px;border-radius:8px;border:1px solid var(--bd);font:inherit;cursor:pointer;background:#fff}dialog .btns .ok{background:var(--g);color:#fff;border-color:var(--g)}
 .printhead{display:none}
+.grid2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.grid2>div{min-width:0;overflow-x:auto}
+@media(max-width:760px){main{padding:10px}.kpi b{font-size:19px}.top{padding:10px}.top h1{flex-basis:100%;font-size:16px}table{font-size:12.5px}th,td{padding:6px 5px}#view table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}.mbars{gap:4px}.mbars div{font-size:10px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{padding:7px 11px;font-size:13px}}
 @media(max-width:760px){.layout{flex-direction:column}aside{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;gap:4px}aside .brand,aside .sp,aside .small{display:none}aside button,aside a{width:auto;flex:1;text-align:center;padding:9px 6px;font-size:13px}main{padding:8px}.kpi b{font-size:19px}table{font-size:12.5px}}
 @media print{
  aside,.top,#tabs,.row,#notice,dialog,.nop{display:none!important}
@@ -405,7 +407,7 @@ function vOverview() {
   <h2 style="margin-top:18px">التحصيل الشهري (من سجل الدفعات)</h2>
   <div class="mbars">${L.byMonth.map(m => `<div><i style="height:${Math.max(4, m.total / maxM * 100)}px"></i>${m.month.slice(2)}<br><b>${fmt(m.total)}</b></div>`).join('') || '<span class="mut">لا توجد تواريخ مفهومة</span>'}</div>
   ${L.undated ? `<div class="mut" style="font-size:12px">${L.undated} دفعة بدون تاريخ مفهوم غير محسوبة في الأشهر.</div>` : ''}
-  <div class="grid" style="margin-top:14px"><div>${grp('طلاب الشركات (' + t.company.count + ')', t.company, 'للفصل الواحد')}</div><div>${grp('طلاب الملحقية (' + t.attache.count + ')', t.attache, 'للسنة كاملة')}</div></div>`;
+  <div class="grid2" style="margin-top:14px"><div>${grp('طلاب الشركات (' + t.company.count + ')', t.company, 'للفصل الواحد')}</div><div>${grp('طلاب الملحقية (' + t.attache.count + ')', t.attache, 'للسنة كاملة')}</div></div>`;
 }
 
 function vStudents() {
