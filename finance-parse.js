@@ -329,16 +329,16 @@ export function parseWorkbook(XLSX, wb) {
   const groupBy = (rows) => {
     const m = new Map();
     rows.forEach(s => {
-      const g = m.get(s.group) || { name: s.group, count: 0, support: 0, fees: 0, feeRows: 0, paid: 0 };
-      g.count++; if (s.support) g.support++;
+      const g = m.get(s.group) || { name: s.group, count: 0, support: 0, fees: 0, feeRows: 0, paid: 0, list: 0 };
+      g.count++; g.list += s.listPrice || 0; if (s.support) g.support++;
       if (s.fee != null) { g.fees += s.fee; g.feeRows++; }
       g.paid += s.paid || 0;
       m.set(s.group, g);
     });
     return [...m.values()].map(g => ({ ...g, remaining: g.feeRows ? Math.max(g.fees - g.paid, 0) : null })).sort((a, b) => b.count - a.count);
   };
-  const C = { count: comp.rows.length, groups: groupBy(comp.rows), hasFeeColumn: comp.hasFeeColumn };
-  const A = { count: att.rows.length, groups: groupBy(att.rows), hasFeeColumn: att.hasFeeColumn };
+  const C = { count: comp.rows.length, groups: groupBy(comp.rows), hasFeeColumn: comp.hasFeeColumn, list: sum(comp.rows, s => s.listPrice) };
+  const A = { count: att.rows.length, groups: groupBy(att.rows), hasFeeColumn: att.hasFeeColumn, list: sum(att.rows, s => s.listPrice) };
 
   const D = { count: debts.rows.length, total: sum(debts.rows, d => d.total), sheetTotal: debts.sheetTotal, byYear: [], byType: [] };
   const ym2 = new Map(), tm = new Map();

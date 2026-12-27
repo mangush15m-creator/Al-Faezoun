@@ -394,7 +394,7 @@ function renderView() { if (!D) return; ({ s_over: vSalOver, s_list: vSalList, d
 function vOverview() {
   const t = D.totals, P = t.private, L = t.log;
   const maxM = Math.max(1, ...L.byMonth.map(x => x.total));
-  const grp = (title, G) => `<h3>${title}</h3><table><tr><th>الجهة</th><th class="n">الطلاب</th><th class="n">رسالة دعم</th></tr>${G.groups.map(g => `<tr><td>${esc(g.name)}</td><td class="n">${g.count}</td><td class="n">${g.support || '—'}</td></tr>`).join('')}</table>`;
+  const grp = (title, G, per) => `<h3>${title}</h3><table><tr><th>الجهة</th><th class="n">الطلاب</th><th class="n">رسالة دعم</th><th class="n">الإجمالي (${per})</th></tr>${G.groups.map(g => `<tr><td>${esc(g.name)}</td><td class="n">${g.count}</td><td class="n">${g.support || '—'}</td><td class="n"><b>${fmt(g.list)}</b></td></tr>`).join('')}<tr><td><b>المجموع</b></td><td class="n"><b>${G.count}</b></td><td></td><td class="n"><b>${fmt(G.list)}</b></td></tr></table>`;
   $('#view').innerHTML = `
   <h2>الطلاب الخاص (دفع الأهل)</h2>
   <div class="grid">
@@ -405,7 +405,7 @@ function vOverview() {
   <h2 style="margin-top:18px">التحصيل الشهري (من سجل الدفعات)</h2>
   <div class="mbars">${L.byMonth.map(m => `<div><i style="height:${Math.max(4, m.total / maxM * 100)}px"></i>${m.month.slice(2)}<br><b>${fmt(m.total)}</b></div>`).join('') || '<span class="mut">لا توجد تواريخ مفهومة</span>'}</div>
   ${L.undated ? `<div class="mut" style="font-size:12px">${L.undated} دفعة بدون تاريخ مفهوم غير محسوبة في الأشهر.</div>` : ''}
-  <div class="grid" style="margin-top:14px"><div>${grp('طلاب الشركات (' + t.company.count + ')', t.company)}</div><div>${grp('طلاب الملحقية (' + t.attache.count + ')', t.attache)}</div></div>`;
+  <div class="grid" style="margin-top:14px"><div>${grp('طلاب الشركات (' + t.company.count + ')', t.company, 'للفصل الواحد')}</div><div>${grp('طلاب الملحقية (' + t.attache.count + ')', t.attache, 'للسنة كاملة')}</div></div>`;
 }
 
 function vStudents() {
@@ -436,8 +436,8 @@ function vStudents() {
 
 function vGroups() {
   const t = D.totals;
-  const tbl = (title, G) => `<h2>${title}</h2><div class="scroll"><table><tr><th>الجهة</th><th class="n">الطلاب</th><th class="n">رسالة دعم</th><th class="n">الرسوم</th><th class="n">المدفوع</th><th class="n">المتبقي</th></tr>${G.groups.map(g => `<tr><td>${esc(g.name)}</td><td class="n">${g.count}</td><td class="n">${g.support || '—'}</td><td class="n">${g.feeRows ? fmt(g.fees) : '—'}</td><td class="n">${g.paid ? fmt(g.paid) : '—'}</td><td class="n">${g.remaining != null ? fmt(g.remaining) : '—'}</td></tr>`).join('')}</table></div>${G.hasFeeColumn ? '' : '<p class="mut">لا يوجد عمود «الرسوم» في هذه الورقة، لذلك لا تظهر الإجماليات المالية. أضف عموداً باسم «الرسوم» لكل طالب وستظهر هنا تلقائياً.</p>'}`;
-  $('#view').innerHTML = tbl('طلاب الشركات', t.company) + '<br>' + tbl('طلاب الملحقية', t.attache);
+  const tbl = (title, G, per) => `<h2>${title}</h2><div class="scroll"><table><tr><th>الجهة</th><th class="n">الطلاب</th><th class="n">رسالة دعم</th><th class="n">الإجمالي (${per})</th><th class="n">الرسوم المسجلة</th><th class="n">المدفوع</th><th class="n">المتبقي</th></tr>${G.groups.map(g => `<tr><td>${esc(g.name)}</td><td class="n">${g.count}</td><td class="n">${g.support || '—'}</td><td class="n"><b>${fmt(g.list)}</b></td><td class="n">${g.feeRows ? fmt(g.fees) : '—'}</td><td class="n">${g.paid ? fmt(g.paid) : '—'}</td><td class="n">${g.remaining != null ? fmt(g.remaining) : '—'}</td></tr>`).join('')}<tr><td><b>المجموع</b></td><td class="n"><b>${G.count}</b></td><td></td><td class="n"><b>${fmt(G.list)}</b></td><td></td><td></td><td></td></tr></table></div>${G.hasFeeColumn ? '' : '<p class="mut">الإجمالي محسوب من قائمة الأسعار حسب صف كل طالب.</p>'}`;
+  $('#view').innerHTML = tbl('طلاب الشركات', t.company, 'للفصل الواحد') + '<br>' + tbl('طلاب الملحقية', t.attache, 'للسنة كاملة');
 }
 
 function vDebts() {
