@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f3d2e">
+<title>أرشيف الفواتير — مدرسة الفائزون</title>
+<link rel="icon" href="favicon.ico">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--g:#0f3d2e;--g2:#1b6b4f;--gold:#c9a227;--bg:#f4f6f5;--tx:#1d2b26;--mut:#6b7c75;--red:#c0392b;--bd:#e1e7e4}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
+.layout{display:flex;direction:ltr;min-height:100vh}
+aside{direction:rtl;width:210px;flex:none;background:var(--g);color:#fff;padding:14px 10px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+aside .brand{font-weight:700;font-size:15px;padding:6px 8px 12px;border-bottom:1px solid rgba(255,255,255,.18);margin-bottom:6px}
+aside a,aside button{display:block;width:100%;text-align:right;color:#fff;background:transparent;border:0;border-radius:10px;padding:11px 12px;font:inherit;font-size:14.5px;cursor:pointer;text-decoration:none}
+aside a:hover,aside button:hover{background:rgba(255,255,255,.1)}aside a.on{background:#fff;color:var(--g);font-weight:700}aside .sp{flex:1}
+.content{direction:rtl;flex:1;min-width:0}
+.top{display:flex;gap:8px;align-items:center;padding:12px 16px;background:#fff;border-bottom:1px solid var(--bd)}.top h1{font-size:17px;margin:0;flex:1;color:var(--g)}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 10px;color:var(--g)}
+.f{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+label{display:block;font-size:12.5px;color:var(--mut);margin-bottom:3px}
+input,select,button.b{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:#fff;width:100%}
+button.b{width:auto;cursor:pointer}button.b.pri{background:var(--g);color:#fff;border-color:var(--g)}button.b.del{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right;vertical-align:middle}th{background:#eef3f1;color:var(--g)}
+.grp td{background:#f7faf8;font-weight:700;color:var(--g)}
+.tag{font-size:12px;border-radius:6px;padding:1px 8px;background:#eef3f1}
+.msg{padding:11px;border-radius:10px;background:#e8f6ee;border:1px solid #a9dfbf;margin-bottom:12px;font-size:14px}.msg.err{background:#fdecea;border-color:#f5b7b1}.msg.warn{background:#fff8e1;border-color:#f1d98a}
+.hide{display:none!important}.mut{color:var(--mut)}.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#gate{max-width:420px;margin:80px auto;text-align:center}
+@media(max-width:760px){.layout{flex-direction:column}aside{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap}aside .brand,aside .sp{display:none}aside a,aside button{width:auto;flex:1;text-align:center;padding:9px 6px;font-size:13px}table{font-size:12.5px}}
+</style>
+</head>
+<body>
+<div id="gate"><div class="card"><h2>جارٍ التحقق من الصلاحية…</h2><p class="mut" id="gateMsg"></p></div></div>
+<div id="app" class="hide">
+<div class="layout">
+ <aside>
+  <div class="brand">🏫 مدرسة الفائزون</div>
+  <a href="dashboard.html">💰 المالية والطلاب</a>
+  <a href="dashboard.html#sal">👥 الرواتب</a>
+  <a href="dashboard.html#sd">🏦 ديون المدرسة</a>
+  <a href="invoices.html" class="on">🧾 أرشيف الفواتير</a>
+  <div class="sp"></div>
+  <button id="btnOut">⎋ تسجيل الخروج</button>
+ </aside>
+ <div class="content">
+  <div class="top"><h1>🧾 أرشيف الفواتير والكشوفات</h1></div>
+  <main>
+   <div id="notice"></div>
+   <div class="card">
+    <h2>حفظ فواتير جديدة</h2>
+    <div class="f">
+     <div><label>الجهة</label><input id="sponsor" list="sponsors" placeholder="مثال: الهروج"><datalist id="sponsors"></datalist></div>
+     <div><label>النوع</label><select id="kind"><option>فاتورة</option><option>كشف</option><option>أخرى</option></select></div>
+     <div><label>الفترة</label><input id="period" list="periods" placeholder="الفصل الأول 2026-2027"><datalist id="periods"><option>الفصل الأول 2026-2027</option><option>الفصل الثاني 2026-2027</option><option>سنوي 2026-2027</option></datalist></div>
+     <div><label>اللغة</label><select id="lang"><option>عربي</option><option>تركي</option></select></div>
+     <div><label>ملاحظة (اختياري)</label><input id="note" placeholder="بدون ختم، نسخة للبنك…"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+     <input type="file" id="files" multiple accept=".pdf,.zip,.docx,.xlsx,.png,.jpg,.jpeg" style="flex:1">
+     <button class="b pri" id="btnSave">⬆ حفظ</button>
+    </div>
+    <div class="mut" style="font-size:12.5px">يمكنك اختيار عدة ملفات دفعة واحدة، أو ملف ZIP (يُفك تلقائياً وتُحفظ كل فاتورة وحدها). تُطبَّق الجهة والنوع والفترة على كل الملفات المرفوعة معاً.</div>
+   </div>
+   <div class="card">
+    <h2>الفواتير المحفوظة <span class="tag" id="cnt"></span></h2>
+    <div class="row">
+     <input type="search" id="q" placeholder="بحث بالاسم أو الجهة أو الرقم" style="flex:1;min-width:160px">
+     <select id="fs" style="width:auto"><option value="">كل الجهات</option></select>
+     <select id="fk" style="width:auto"><option value="">كل الأنواع</option><option>فاتورة</option><option>كشف</option><option>أخرى</option></select>
+    </div>
+    <div style="overflow:auto"><table><thead><tr><th>الملف</th><th>النوع</th><th>الفترة</th><th>اللغة</th><th>التاريخ</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+   </div>
+  </main>
+ </div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc, deleteDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SPONSORS = ['الهروج','سرت','الوطنية لحفر وصيانة آبار النفط','الليبية للأسمدة','راس لانوف','مليتة','بريقة','اكاكوس','الملحقية الثقافية','القنصلية','السفارة والصحية','الملحقية العسكرية'];
+$('#sponsors').innerHTML = SPONSORS.map(s => `<option>${s}</option>`).join('');
+const CHUNK = 400000; // base64 chars per Firestore doc (limit is ~1 MB)
+
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+let me = null, items = [];
+$('#btnOut').onclick = async () => { await signOut(auth); location.replace('staff.html'); };
+onAuthStateChanged(auth, async user => {
+  if (!user) { location.replace('staff.html'); return; }
+  try {
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    if (snap.exists() && snap.data().role === 'admin') { me = user; $('#gate').classList.add('hide'); $('#app').classList.remove('hide'); load(); }
+    else { $('#gateMsg').textContent = 'هذه الصفحة للمدير فقط.'; setTimeout(() => location.replace('staff.html'), 1500); }
+  } catch (e) { $('#gateMsg').textContent = 'تعذّر التحقق: ' + (e.code || e.message); }
+});
+
+function notice(t, cls = '') { $('#notice').innerHTML = t ? `<div class="msg ${cls}">${t}</div>` : ''; }
+async function load() {
+  try {
+    const snap = await getDocs(collection(db, 'invoices'));
+    items = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    draw();
+  } catch (e) {
+    notice(e.code === 'permission-denied' ? 'لا توجد صلاحية بعد: يجب نشر قواعد Firestore الجديدة (انظر التعليمات)، ثم حدّث الصفحة.' : 'تعذّر التحميل: ' + esc(e.message), 'err');
+  }
+}
+function draw() {
+  const q = $('#q').value.trim(), fs = $('#fs').value, fk = $('#fk').value;
+  const sp = [...new Set(items.map(i => i.sponsor).filter(Boolean))];
+  const cur = $('#fs').value; $('#fs').innerHTML = '<option value="">كل الجهات</option>' + sp.map(s => `<option ${s === cur ? 'selected' : ''}>${esc(s)}</option>`).join('');
+  const rows = items.filter(i => (!fs || i.sponsor === fs) && (!fk || i.kind === fk) && (!q || (i.name + i.sponsor + (i.note || '') + (i.period || '')).includes(q)));
+  $('#cnt').textContent = rows.length;
+  const by = new Map(); rows.forEach(i => { const k = i.sponsor || 'بدون جهة'; (by.get(k) || by.set(k, []).get(k)).push(i); });
+  $('#tb').innerHTML = [...by.entries()].map(([k, list]) => `<tr class="grp"><td colspan="6">${esc(k)} (${list.length})</td></tr>` + list.map(i => `<tr>
+    <td>${esc(i.name)}${i.note ? `<div class="mut" style="font-size:12px">${esc(i.note)}</div>` : ''}</td><td>${esc(i.kind)}</td><td>${esc(i.period || '—')}</td><td>${esc(i.lang || '')}</td>
+    <td>${i.createdAt ? new Date(i.createdAt.seconds * 1000).toLocaleDateString('en-GB') : ''}</td>
+    <td style="white-space:nowrap"><button class="b" data-a="open" data-id="${i.id}">🖨 عرض / طباعة</button> <button class="b" data-a="dl" data-id="${i.id}">⬇</button> <button class="b del" data-a="rm" data-id="${i.id}">🗑</button></td></tr>`).join('')).join('') || '<tr><td colspan="6" class="mut">لا توجد فواتير محفوظة بعد.</td></tr>';
+}
+['#q', '#fs', '#fk'].forEach(s => { $(s).oninput = draw; $(s).onchange = draw; });
+
+// ---------- save ----------
+const b64 = buf => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const MIME = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
+async function storeFile(name, buf, meta) {
+  const ext = name.split('.').pop().toLowerCase();
+  const data = b64(buf); const parts = Math.max(1, Math.ceil(data.length / CHUNK));
+  const ref = doc(collection(db, 'invoices'));
+  await setDoc(ref, { ...meta, name, mime: MIME[ext] || 'application/octet-stream', size: buf.byteLength, parts, createdAt: serverTimestamp(), by: me.uid });
+  for (let i = 0; i < parts; i++) await setDoc(doc(db, 'invoices', ref.id, 'chunks', String(i).padStart(3, '0')), { d: data.slice(i * CHUNK, (i + 1) * CHUNK) });
+}
+$('#btnSave').onclick = async () => {
+  const files = [...$('#files').files]; const sponsor = $('#sponsor').value.trim();
+  if (!files.length) { notice('اختر ملفاً أولاً.', 'warn'); return; }
+  if (!sponsor) { notice('اكتب اسم الجهة (مثال: الهروج).', 'warn'); return; }
+  const meta = { sponsor, kind: $('#kind').value, period: $('#period').value.trim(), lang: $('#lang').value, note: $('#note').value.trim() };
+  $('#btnSave').disabled = true; let n = 0, dup = 0;
+  try {
+    const todo = [];
+    for (const f of files) {
+      if (/\.zip$/i.test(f.name)) {
+        const z = await JSZip.loadAsync(await f.arrayBuffer());
+        for (const e of Object.values(z.files)) if (!e.dir && /\.(pdf|docx|xlsx|png|jpe?g)$/i.test(e.name) && !e.name.includes('__MACOSX')) todo.push({ name: e.name.split('/').pop(), buf: await e.async('arraybuffer') });
+      } else todo.push({ name: f.name, buf: await f.arrayBuffer() });
+    }
+    for (const t of todo) {
+      if (items.some(i => i.name === t.name && i.sponsor === sponsor && i.period === meta.period && i.kind === meta.kind && i.lang === meta.lang)) { dup++; continue; }
+      notice(`جارٍ الحفظ… ${n + 1}/${todo.length}`, 'warn'); await storeFile(t.name, t.buf, meta); n++;
+    }
+    $('#files').value = ''; notice(`تم حفظ ${n} ملف${dup ? ` (تخطيت ${dup} مكرر)` : ''} ✓`); await load();
+  } catch (e) { notice('تعذّر الحفظ: ' + esc(e.code || e.message), 'err'); }
+  finally { $('#btnSave').disabled = false; }
+};
+
+// ---------- open / download / delete ----------
+async function getBlob(it) {
+  const snap = await getDocs(collection(db, 'invoices', it.id, 'chunks'));
+  const data = snap.docs.sort((a, b) => a.id.localeCompare(b.id)).map(d => d.data().d).join('');
+  const bin = atob(data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type: it.mime });
+}
+$('#tb').onclick = async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const it = items.find(x => x.id === b.dataset.id); if (!it) return;
+  try {
+    if (b.dataset.a === 'rm') {
+      if (!confirm('حذف "' + it.name + '" نهائياً من الأرشيف؟')) return;
+      const ch = await getDocs(collection(db, 'invoices', it.id, 'chunks')); for (const d of ch.docs) await deleteDoc(d.ref);
+      await deleteDoc(doc(db, 'invoices', it.id)); notice('تم الحذف.'); await load(); return;
+    }
+    b.disabled = true; const blob = await getBlob(it); const url = URL.createObjectURL(blob);
+    if (b.dataset.a === 'dl') { const a = document.createElement('a'); a.href = url; a.download = it.name; a.click(); }
+    else window.open(url, '_blank');
+    b.disabled = false;
+  } catch (err) { notice('تعذّر: ' + esc(err.message), 'err'); b.disabled = false; }
+};
+</script>
+</body>
+</html>

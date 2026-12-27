@@ -5,15 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0f3d2e">
-<title>لوحة المالية — مدرسة الفائزون</title>
+<title>لوحة الإدارة — مدرسة الفائزون</title>
 <link rel="icon" href="favicon.ico">
 <link rel="manifest" href="manifest.json">
 <style>
 :root{--g:#0f3d2e;--g2:#1b6b4f;--gold:#c9a227;--bg:#f4f6f5;--card:#fff;--tx:#1d2b26;--mut:#6b7c75;--red:#c0392b;--amb:#d68910;--grn:#1e8449;--bd:#e1e7e4}
 *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
-header{background:var(--g);color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
-header h1{font-size:17px;margin:0;flex:1;min-width:160px}header a,header button{color:#fff;background:rgba(255,255,255,.14);border:0;border-radius:8px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
-header button.pri{background:var(--gold);color:#222;font-weight:700}
+.layout{display:flex;direction:ltr;min-height:100vh}
+aside{direction:rtl;width:210px;flex:none;background:var(--g);color:#fff;padding:14px 10px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+aside .brand{font-weight:700;font-size:15px;padding:6px 8px 12px;border-bottom:1px solid rgba(255,255,255,.18);margin-bottom:6px}
+aside button,aside a{display:block;width:100%;text-align:right;color:#fff;background:transparent;border:0;border-radius:10px;padding:11px 12px;font:inherit;font-size:14.5px;cursor:pointer;text-decoration:none}
+aside button:hover{background:rgba(255,255,255,.1)}aside button.on{background:#fff;color:var(--g);font-weight:700}
+aside .sp{flex:1}aside .small{font-size:12px;color:#cfe3da;padding:4px 8px}
+.content{direction:rtl;flex:1;min-width:0}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:#fff;border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:4}
+.top h1{font-size:17px;margin:0;flex:1;min-width:140px;color:var(--g)}
+.top button{border:1px solid var(--bd);background:#fff;border-radius:8px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}
+.top button.pri{background:var(--gold);border-color:var(--gold);color:#222;font-weight:700}
 main{max-width:1180px;margin:0 auto;padding:14px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
@@ -24,6 +32,7 @@ h2{font-size:16px;margin:0 0 10px;color:var(--g)}h3{font-size:14px;margin:12px 0
 table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:right;vertical-align:top}
 th{background:#eef3f1;position:sticky;top:0;color:var(--g);font-weight:700;white-space:nowrap}
 td.n,th.n{text-align:left;direction:ltr;white-space:nowrap}
+tr.ed{cursor:pointer}tr.ed:hover td{background:#fffbe8}
 .scroll{max-height:520px;overflow:auto;border:1px solid var(--bd);border-radius:8px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .tabs button{border:1px solid var(--bd);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
@@ -39,37 +48,69 @@ input,select{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-rad
 #gate{max-width:420px;margin:80px auto;text-align:center}
 .chk li{margin:4px 0}.tag{font-size:12px;border-radius:6px;padding:1px 7px;background:#eef3f1}.tag.warn{background:#fdebd0}
 .mbars{display:flex;align-items:flex-end;gap:8px;height:130px;padding-top:8px}.mbars div{flex:1;text-align:center;font-size:11px}.mbars div i{display:block;background:var(--g2);border-radius:5px 5px 0 0;margin:0 auto 3px;width:70%}
-@media(max-width:640px){main{padding:8px}.kpi b{font-size:19px}table{font-size:12.5px}}
+dialog{border:0;border-radius:14px;padding:18px;max-width:420px;width:92%;box-shadow:0 10px 40px rgba(0,0,0,.3);direction:rtl}
+dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 12px;font-size:16px;color:var(--g)}
+dialog label{display:block;margin:8px 0 3px;font-size:13px;color:var(--mut)}dialog input{width:100%}
+dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;padding:10px;border-radius:8px;border:1px solid var(--bd);font:inherit;cursor:pointer;background:#fff}dialog .btns .ok{background:var(--g);color:#fff;border-color:var(--g)}
+.printhead{display:none}
+@media(max-width:760px){.layout{flex-direction:column}aside{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;gap:4px}aside .brand,aside .sp,aside .small{display:none}aside button,aside a{width:auto;flex:1;text-align:center;padding:9px 6px;font-size:13px}main{padding:8px}.kpi b{font-size:19px}table{font-size:12.5px}}
+@media print{
+ aside,.top,#tabs,.row,#notice,dialog,.nop{display:none!important}
+ body{background:#fff;font-size:12px}.layout{display:block}main{max-width:none;padding:0}
+ .card{border:0;padding:0}.scroll{max-height:none!important;overflow:visible!important;border:0}
+ th{position:static}.kpi,.card{break-inside:avoid}tr{break-inside:avoid}
+ .printhead{display:block;margin-bottom:10px;border-bottom:2px solid var(--g);padding-bottom:6px}.printhead h1{margin:0;font-size:18px;color:var(--g)}.printhead p{margin:2px 0 0;color:var(--mut);font-size:12px}
+}
 </style>
 </head>
 <body>
 <div id="gate"><div class="card"><h2>جارٍ التحقق من الصلاحية…</h2><p class="mut" id="gateMsg"></p></div></div>
 
 <div id="app" class="hide">
-<header>
-  <h1>📊 لوحة المالية — مدرسة الفائزون</h1>
-  <span class="mut" id="stamp" style="color:#cfe3da;font-size:12px"></span>
-  <button class="pri" id="btnLive">🔄 تحديث من OneDrive</button>
-  <button id="btnUp">⬆ رفع ملف Excel</button>
-  <input type="file" id="file" accept=".xlsx,.xlsm" class="hide">
-  <a href="staff.html">← بوابة الموظفين</a>
-</header>
-<main>
-  <div id="notice"></div>
-  <section id="kpis" class="grid"></section>
-  <div class="card" style="margin-top:14px">
+<div class="layout">
+ <aside>
+  <div class="brand">🏫 مدرسة الفائزون</div>
+  <div id="modes">
+   <button data-m="fin" class="on">💰 المالية والطلاب</button>
+   <button data-m="sal">👥 الرواتب</button>
+   <button data-m="sd">🏦 ديون المدرسة</button>
+  </div>
+  <a href="invoices.html">🧾 أرشيف الفواتير</a>
+  <div class="sp"></div>
+  <div class="small" id="stamp"></div>
+  <button id="btnOut">⎋ تسجيل الخروج</button>
+ </aside>
+ <div class="content">
+  <div class="top">
+   <h1 id="pageTitle">لوحة الإدارة</h1>
+   <button class="pri" id="btnLive">🔄 تحديث</button>
+   <button id="btnUp">⬆ رفع ملف</button>
+   <input type="file" id="file" accept=".xlsx,.xlsm" class="hide">
+   <button id="btnCsv">⬇ تنزيل CSV</button>
+   <button id="btnPrint">🖨 طباعة / PDF</button>
+   <button id="btnUndo" class="hide">↩ تراجع</button>
+  </div>
+  <main>
+   <div class="printhead"><h1 id="phTitle"></h1><p id="phDate"></p></div>
+   <div id="notice"></div>
+   <section id="kpis" class="grid"></section>
+   <div class="card" style="margin-top:14px">
     <div class="tabs" id="tabs"></div>
     <div id="view"></div>
-  </div>
-</main>
+   </div>
+  </main>
+ </div>
 </div>
+</div>
+
+<dialog id="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="btns"><button id="dlgX">إلغاء</button><button class="ok" id="dlgOk">حفظ في Excel</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { MS } from "./ms-config.js";
 import { parseWorkbook } from "./finance-parse.js";
@@ -84,76 +125,193 @@ const STATUS = { paid: 'مدفوع بالكامل', partial: 'جزئي', unpaid:
 // ---------- admin gate ----------
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app), db = getFirestore(app);
+$('#btnOut').onclick = async () => { await signOut(auth); location.replace('staff.html'); };
 onAuthStateChanged(auth, async user => {
   if (!user) { location.replace('staff.html'); return; }
   try {
     const snap = await getDoc(doc(db, 'users', user.uid));
     if (snap.exists() && snap.data().role === 'admin') { $('#gate').classList.add('hide'); $('#app').classList.remove('hide'); start(); }
-    else $('#gateMsg').textContent = 'هذه الصفحة للمدير فقط.';
+    else { $('#gateMsg').textContent = 'هذه الصفحة للمدير فقط.'; setTimeout(() => location.replace('staff.html'), 1500); }
   } catch (e) { $('#gateMsg').textContent = 'تعذّر التحقق: ' + (e.code || e.message); }
 });
 
 // ---------- state ----------
-let D = null, tab = 'overview', filters = { q: '', cat: 'all', status: 'all', group: 'all' };
-const TABS = [['overview', 'نظرة عامة'], ['students', 'الطلاب'], ['groups', 'الشركات والملحقية'], ['debts', 'الديون السابقة'], ['payments', 'آخر الدفعات'], ['checks', 'ملاحظات على البيانات']];
+let D = null, mode = 'fin', tab = 'overview', filters = { q: '', cat: 'all', status: 'all', group: 'all' };
+let live = false; // true only when data came from OneDrive (so edits can be written back)
+let SRC = { main: null, sal: null }; // {driveId,itemId,name}
+let undoStack = [];
+const TL = n => n == null ? '—' : '₺' + Math.round(n).toLocaleString('en');
+const TABS_SAL = [['s_over', 'نظرة عامة'], ['s_list', 'قائمة الموظفين']];
+const TABS_SD = [['d_over', 'نظرة عامة'], ['d_list', 'قائمة الديون']];
+const TABS_FIN = [['overview', 'نظرة عامة'], ['students', 'الطلاب'], ['groups', 'الشركات والملحقية'], ['debts', 'الديون السابقة'], ['payments', 'آخر الدفعات'], ['checks', 'ملاحظات على البيانات']];
+const MODE_TITLE = { fin: 'المالية والطلاب', sal: 'الرواتب', sd: 'ديون المدرسة' };
 
 function notice(html, cls = '') { $('#notice').innerHTML = html ? `<div class="msg ${cls}">${html}</div>` : ''; }
+function setData(d, label) {
+  D = d; D.students.forEach((s, i) => s.id = i);
+  $('#stamp').textContent = label + ' · ' + new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+  renderAll();
+}
+function renderAll() { renderTitle(); renderKpis(); renderTabs(); renderView(); $('#btnUndo').classList.toggle('hide', !undoStack.length); }
+function renderTitle() { $('#pageTitle').textContent = MODE_TITLE[mode]; $('#phTitle').textContent = 'مدرسة الفائزون — ' + MODE_TITLE[mode]; $('#phDate').textContent = 'طُبع في ' + new Date().toLocaleString('ar'); }
 
-function setData(wb, sourceLabel) {
-  D = parseWorkbook(XLSX, wb);
-  $('#stamp').textContent = sourceLabel + ' · ' + new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
-  renderKpis(); renderTabs(); renderView();
+// ---------- sidebar / print / csv ----------
+$('#modes').onclick = e => { const m = e.target.dataset.m; if (!m) return; mode = m; tab = ''; document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); if (D) renderAll(); else renderTitle(); };
+$('#btnPrint').onclick = () => { renderTitle(); window.print(); };
+$('#btnCsv').onclick = () => {
+  const t = $('#view table'); if (!t) { notice('لا يوجد جدول لتنزيله في هذه الصفحة.'); return; }
+  const rows = [...t.rows].map(r => [...r.cells].map(c => '"' + c.innerText.replace(/\s+/g, ' ').trim().replace(/"/g, '""') + '"').join(','));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = MODE_TITLE[mode] + '-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+};
+
+
+// ---------- saved copy (Firestore, admin only): data stays after you leave ----------
+const reviveD = (k, v) => (v && typeof v === 'object' && v.$d ? new Date(v.$d) : v);
+async function saveSnapshot(d) {
+  try {
+    const s = JSON.stringify(d, function (k, v) { const raw = this[k]; return raw instanceof Date ? { $d: raw.toISOString() } : v; });
+    const parts = []; for (let i = 0; i < s.length; i += 300000) parts.push(s.slice(i, i + 300000));
+    for (let i = 0; i < parts.length; i++) await setDoc(doc(db, 'snapshot', 'p' + i), { t: parts[i] });
+    await setDoc(doc(db, 'snapshot', 'meta'), { n: parts.length, at: new Date().toISOString() });
+    return true;
+  } catch (e) { console.warn('snapshot save failed', e); return false; }
+}
+async function loadSnapshot() {
+  try {
+    const m = await getDoc(doc(db, 'snapshot', 'meta')); if (!m.exists()) return false;
+    let s = ''; for (let i = 0; i < m.data().n; i++) s += (await getDoc(doc(db, 'snapshot', 'p' + i))).data().t;
+    live = false; setData(JSON.parse(s, reviveD), 'نسخة محفوظة · ' + m.data().at.slice(0, 16).replace('T', ' '));
+    notice('هذه آخر نسخة محفوظة من الملف. لتحديثها اضغط «⬆ رفع ملف» وسيُحفظ الجديد تلقائياً.', 'ok');
+    return true;
+  } catch (e) { console.warn(e); return false; }
 }
 
-// ---------- Excel upload fallback ----------
+// ---------- upload fallback (read-only) ----------
 $('#btnUp').onclick = () => $('#file').click();
 $('#file').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true, sheetRows: 1500 }); setData(wb, 'ملف مرفوع'); notice('تم تحميل الملف من جهازك. البيانات لا تُرسل إلى أي خادم.', 'ok'); }
+  try { const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true, sheetRows: 1500 }); live = false; const pd = parseWorkbook(XLSX, wb); setData(pd, 'ملف مرفوع (للقراءة فقط)'); notice('جارٍ حفظ النسخة…'); const ok = await saveSnapshot(pd); notice(ok ? 'تم تحميل الملف وحُفظ، وسيظهر لك تلقائياً في كل مرة تدخل فيها. (التعديل غير متاح إلا عند الاتصال بـ OneDrive.)' : 'تم التحميل لكن تعذّر الحفظ. تأكد أنك نشرت قواعد Firestore الجديدة.', ok ? 'ok' : 'err'); }
   catch (err) { notice('تعذّر قراءة الملف: ' + esc(err.message), 'err'); }
   e.target.value = '';
 };
 
-// ---------- Live OneDrive via Microsoft Graph ----------
+// ---------- Microsoft / OneDrive ----------
 let msalApp = null, timer = null;
+const configured = () => MS.clientId && !MS.clientId.startsWith('PASTE');
 const b64url = s => btoa(unescape(encodeURIComponent(s))).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-async function getToken() {
-  if (!msalApp) {
-    msalApp = new window.msal.PublicClientApplication({ auth: { clientId: MS.clientId, authority: 'https://login.microsoftonline.com/consumers', redirectUri: location.origin + location.pathname }, cache: { cacheLocation: 'sessionStorage' } });
-    await msalApp.initialize();
-  }
-  const acc = msalApp.getAllAccounts()[0];
-  try { if (acc) return (await msalApp.acquireTokenSilent({ scopes: MS.scopes, account: acc })).accessToken; } catch (_) {}
-  return (await msalApp.loginPopup({ scopes: MS.scopes })).accessToken;
+async function msalInit() {
+  if (msalApp) return msalApp;
+  msalApp = new window.msal.PublicClientApplication({ auth: { clientId: MS.clientId, authority: 'https://login.microsoftonline.com/consumers', redirectUri: location.origin + location.pathname }, cache: { cacheLocation: 'localStorage' } });
+  await msalApp.initialize(); return msalApp;
 }
-async function loadLive(manual) {
-  if (!MS.clientId || MS.clientId.startsWith('PASTE')) { notice('الربط المباشر بـ OneDrive لم يُفعَّل بعد (ينقص Client ID). استخدم «رفع ملف Excel» الآن.', ''); return; }
-  $('#btnLive').disabled = true; notice('جارٍ الاتصال بـ OneDrive…');
+async function getToken(interactive) {
+  const a = await msalInit(); const acc = a.getAllAccounts()[0];
+  if (acc) { try { return (await a.acquireTokenSilent({ scopes: MS.scopes, account: acc })).accessToken; } catch (_) {} }
+  if (!interactive) return null;
+  return (await a.loginPopup({ scopes: MS.scopes })).accessToken;
+}
+const G = 'https://graph.microsoft.com/v1.0';
+async function gj(url, token, opt = {}) {
+  const r = await fetch(url.startsWith('http') ? url : G + url, { ...opt, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+  if (!r.ok) throw new Error('Graph ' + r.status + ' ' + (await r.text()).slice(0, 160));
+  return r.status === 204 ? null : r.json();
+}
+async function fetchBook(link, token) {
+  const m = await gj(`/shares/u!${b64url(link)}/driveItem?$select=id,name,lastModifiedDateTime,parentReference,@microsoft.graph.downloadUrl`, token);
+  const r = await fetch(m['@microsoft.graph.downloadUrl']); if (!r.ok) throw new Error('download ' + r.status);
+  const wb = XLSX.read(await r.arrayBuffer(), { type: 'array', cellDates: true, sheetRows: 1500 });
+  return { wb, src: { driveId: m.parentReference.driveId, itemId: m.id, name: m.name }, mod: m.lastModifiedDateTime };
+}
+async function loadLive(interactive) {
+  if (!configured()) { notice('الربط المباشر بـ OneDrive لم يُفعَّل بعد (ينقص Client ID). يمكنك استخدام «رفع ملف».'); return; }
+  $('#btnLive').disabled = true;
   try {
-    const token = await getToken();
-    const id = 'u!' + b64url(MS.shareLink);
-    const meta = await fetch(`https://graph.microsoft.com/v1.0/shares/${id}/driveItem?$select=name,lastModifiedDateTime,@microsoft.graph.downloadUrl`, { headers: { Authorization: 'Bearer ' + token } });
-    if (!meta.ok) throw new Error('Graph ' + meta.status + ' ' + (await meta.text()).slice(0, 120));
-    const m = await meta.json();
-    const r = await fetch(m['@microsoft.graph.downloadUrl']);
-    if (!r.ok) throw new Error('download ' + r.status);
-    const wb = XLSX.read(await r.arrayBuffer(), { type: 'array', cellDates: true, sheetRows: 1500 });
-    setData(wb, 'OneDrive · آخر تعديل ' + (m.lastModifiedDateTime || '').slice(0, 16).replace('T', ' '));
-    notice('', '');
-    clearInterval(timer); timer = setInterval(() => loadLive(false), MS.refreshMinutes * 60000);
-  } catch (e) { notice('تعذّر التحديث من OneDrive: ' + esc(e.message || e.errorCode) + '<br>يمكنك استخدام «رفع ملف Excel» كبديل.', 'err'); }
+    const token = await getToken(interactive);
+    if (!token) { notice('اضغط «🔄 تحديث» لتسجيل الدخول إلى Microsoft مرة واحدة.'); return; }
+    notice('جارٍ قراءة ملف Excel من OneDrive…');
+    const main = await fetchBook(MS.shareLink, token);
+    const d = parseWorkbook(XLSX, main.wb); SRC.main = main.src; SRC.sal = main.src;
+    if (MS.salariesLink) { const s = await fetchBook(MS.salariesLink, token); d.salaries = parseWorkbook(XLSX, s.wb).salaries; SRC.sal = s.src; }
+    live = true; setData(d, 'OneDrive · ' + (main.mod || '').slice(0, 16).replace('T', ' ')); saveSnapshot(d);
+    notice('');
+    clearInterval(timer); timer = setInterval(() => { if (!$('#dlg').open) loadLive(false); }, MS.refreshMinutes * 60000);
+  } catch (e) { notice('تعذّر التحديث من OneDrive: ' + esc(e.message || e.errorCode) + '<br>يمكنك استخدام «رفع ملف» كبديل.', 'err'); }
   finally { $('#btnLive').disabled = false; }
 }
 $('#btnLive').onclick = () => loadLive(true);
-function start() {
-  notice('اضغط «تحديث من OneDrive» أو «رفع ملف Excel» لعرض البيانات.');
-  if (MS.clientId && !MS.clientId.startsWith('PASTE') && sessionStorage.getItem('msalAuto')) loadLive(false);
-  $('#btnLive').addEventListener('click', () => sessionStorage.setItem('msalAuto', '1'));
+function start() { const h = location.hash.slice(1); if (h === 'sal' || h === 'sd') { mode = h; document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === h)); } renderTitle(); loadSnapshot().then(ok => { if (configured()) loadLive(false); else if (!ok) notice('لا توجد نسخة محفوظة بعد. اضغط «⬆ رفع ملف» واختر ملف Excel مرة واحدة، وسيبقى محفوظاً.'); }); }
+
+// ---------- writing back to Excel ----------
+const canWrite = which => live && !!SRC[which === 'sal' ? 'sal' : 'main'];
+const editable = s => canWrite('main') && s.cells && (s.cat === 'private' || s.cells.fee);
+const addr = (ws, ref) => `/drives/${ws.src.driveId}/items/${ws.src.itemId}/workbook/worksheets('${encodeURIComponent(ws.sheet.replace(/'/g, "''"))}')/range(address='${ref}')`;
+const same = (a, b) => (a == null || a === '' ? 0 : +a) === (b == null || b === '' ? 0 : +b);
+// changes: [{which:'main'|'sal', sheet, ref, old, val, label}]
+async function writeCells(changes) {
+  const token = await getToken(true); if (!token) throw new Error('لم يتم تسجيل الدخول إلى Microsoft');
+  const done = [];
+  try {
+    for (const c of changes) {
+      const ws = { src: SRC[c.which], sheet: c.sheet };
+      const cur = await gj(addr(ws, c.ref) + '?$select=values', token);
+      if (!same(cur.values[0][0], c.old)) throw new Error(`الخلية ${c.ref} تغيّرت من شخص آخر (القيمة الآن ${cur.values[0][0]}). أعدتُ تحميل الملف؛ حاول التعديل مرة أخرى.`);
+      await gj(addr(ws, c.ref), token, { method: 'PATCH', body: JSON.stringify({ values: [[c.val === null ? '' : c.val]] }) });
+      done.push(c);
+    }
+  } catch (e) { if (done.length) undoStack.push(done); await loadLive(false); throw e; }
+  undoStack.push(done); await loadLive(false);
 }
+$('#btnUndo').onclick = async () => {
+  const last = undoStack.pop(); if (!last) return;
+  if (!confirm('التراجع عن آخر تعديل؟ (' + last.map(c => c.label).join('، ') + ')')) { undoStack.push(last); return; }
+  try { await writeCells(last.map(c => ({ ...c, old: c.val, val: c.old })).reverse()); undoStack.pop(); undoStack.pop(); notice('تم التراجع.', 'ok'); }
+  catch (e) { notice('تعذّر التراجع: ' + esc(e.message), 'err'); }
+  $('#btnUndo').classList.toggle('hide', !undoStack.length);
+};
+
+function openEdit(title, fields, which) {
+  $('#dlgT').textContent = title;
+  $('#dlgB').innerHTML = fields.map((f, i) => `<label>${esc(f.label)} <span class="mut">(الحالي: ${f.old ?? 'فارغ'})</span></label><input type="number" step="any" data-i="${i}" value="${f.old ?? ''}">`).join('');
+  $('#dlg').showModal();
+  $('#dlgX').onclick = () => $('#dlg').close();
+  $('#dlgOk').onclick = async () => {
+    const changes = fields.map((f, i) => { const v = $('#dlgB').querySelector(`[data-i="${i}"]`).value; return { ...f, which, val: v === '' ? null : +v, old: f.old ?? null }; }).filter(c => !same(c.val, c.old));
+    if (!changes.length) { $('#dlg').close(); return; }
+    if (!confirm('سيتم تعديل ملف Excel مباشرة:\n' + changes.map(c => `${c.label}: ${c.old ?? 'فارغ'} → ${c.val ?? 'فارغ'}`).join('\n') + '\n\nمتابعة؟')) return;
+    $('#dlgOk').disabled = true;
+    try { await writeCells(changes); $('#dlg').close(); notice('تم الحفظ في ملف Excel ✓', 'ok'); }
+    catch (e) { $('#dlg').close(); notice('لم يُحفظ: ' + esc(e.message), 'err'); }
+    finally { $('#dlgOk').disabled = false; }
+  };
+}
+function editStudent(s) {
+  if (!editable(s)) { if (!live) notice('التعديل متاح فقط عند الاتصال بـ OneDrive.'); return; }
+  const F = [];
+  if (s.cells.fee) F.push({ label: 'الرسوم', sheet: s.sheet, ref: s.cells.fee + s.row, old: s.fee });
+  (s.cells.pays || []).forEach((col, i) => F.push({ label: 'دفعة ' + (i + 1), sheet: s.sheet, ref: col + s.row, old: s.payments[i] || null }));
+  openEdit('تعديل: ' + s.name, F, 'main');
+}
+function editSalary(x) {
+  if (!canWrite('sal')) { notice('التعديل متاح فقط عند الاتصال بـ OneDrive.'); return; }
+  const c = x.cells, F = [];
+  if (c.base) F.push({ label: 'الراتب الأساسي', sheet: x.sheet, ref: c.base + x.row, old: x.base });
+  if (c.advance) F.push({ label: 'سلفة', sheet: x.sheet, ref: c.advance + x.row, old: x.advance || null });
+  if (c.cash) F.push({ label: 'نقداً (NAKIT)', sheet: x.sheet, ref: c.cash + x.row, old: x.cash || null });
+  if (c.bank) F.push({ label: 'حوالة (HAVALE)', sheet: x.sheet, ref: c.bank + x.row, old: x.bank || null });
+  openEdit('تعديل راتب: ' + x.name, F, 'sal');
+}
+function editSchoolDebt(x) {
+  if (!canWrite('main')) { notice('التعديل متاح فقط عند الاتصال بـ OneDrive.'); return; }
+  openEdit('تعديل دين: ' + x.who, [{ label: 'المبلغ', sheet: x.sheet, ref: x.cells.amount + x.row, old: x.amount }, { label: 'المدفوع', sheet: x.sheet, ref: x.cells.paid + x.row, old: x.paid || null }], 'main');
+}
+$('#view').addEventListener('click', e => { const tr = e.target.closest('tr[data-kind=sd]'); if (tr) editSchoolDebt(D.schoolDebts.rows[+tr.dataset.rid]); });
 
 // ---------- rendering ----------
 function kpi(label, value, sub, cls = '') { return `<div class="kpi ${cls}"><small>${label}</small><b>${value}</b>${sub ? `<em>${sub}</em>` : ''}</div>`; }
 function renderKpis() {
+  if (mode === 'sal') return salKpis();
+  if (mode === 'sd') return sdKpis();
   const t = D.totals, P = t.private;
   $('#kpis').innerHTML =
     kpi('إجمالي الطلاب', t.students, `خاص ${P.count} · شركات ${t.company.count} · ملحقية ${t.attache.count}`) +
@@ -164,10 +322,12 @@ function renderKpis() {
     kpi('إجمالي سجل الدفعات', fmt(t.log.total), `${t.log.count} دفعة`);
 }
 function renderTabs() {
+  const TABS = mode === 'sal' ? TABS_SAL : mode === 'sd' ? TABS_SD : TABS_FIN;
+  if (!TABS.some(x => x[0] === tab)) tab = TABS[0][0];
   $('#tabs').innerHTML = TABS.map(([k, v]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${v}${k === 'checks' && D.checks.length ? ' (' + D.checks.length + ')' : ''}</button>`).join('');
   $('#tabs').onclick = e => { const k = e.target.dataset.k; if (k) { tab = k; renderTabs(); renderView(); } };
 }
-function renderView() { if (!D) return; ({ overview: vOverview, students: vStudents, groups: vGroups, debts: vDebts, payments: vPayments, checks: vChecks })[tab](); }
+function renderView() { if (!D) return; ({ s_over: vSalOver, s_list: vSalList, d_over: vSdOver, d_list: vSdList, overview: vOverview, students: vStudents, groups: vGroups, debts: vDebts, payments: vPayments, checks: vChecks })[tab](); }
 
 function vOverview() {
   const t = D.totals, P = t.private, L = t.log;
@@ -196,18 +356,19 @@ function vStudents() {
     <select id="fs"><option value="all">كل الحالات</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
   </div>
   <div id="cnt" class="mut" style="margin-bottom:6px"></div>
-  <div class="scroll"><table><thead><tr><th>الاسم</th><th>النوع / الجهة</th><th>الصف</th><th class="n">الرسوم</th><th class="n">المدفوع</th><th class="n">المتبقي</th><th>الحالة</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  <div class="scroll"><table><thead><tr><th>الاسم</th><th>النوع / الجهة</th><th>الصف</th><th class="n">الرسوم</th><th class="n">المدفوع</th><th class="n">المتبقي</th><th>الحالة</th><th>الفاتورة</th></tr></thead><tbody id="tb"></tbody></table></div>`;
   $('#fc').value = filters.cat; $('#fg').value = filters.group; $('#fs').value = filters.status;
   const draw = () => {
     const q = filters.q.trim();
     const rows = D.students.filter(s => (filters.cat === 'all' || s.cat === filters.cat) && (filters.group === 'all' || s.group === filters.group) && (filters.status === 'all' || s.status === filters.status) && (!q || (s.name + ' ' + s.parent + ' ' + s.phone).includes(q)));
     $('#cnt').textContent = rows.length + ' طالب';
-    $('#tb').innerHTML = rows.slice(0, 400).map(s => `<tr><td>${esc(s.name)}<div class="mut" style="font-size:12px">${esc(s.parent)}</div></td><td>${s.cat === 'private' ? 'خاص' : (s.cat === 'company' ? 'شركة: ' : 'ملحقية: ') + esc(s.group)}</td><td>${esc(s.grade)}</td><td class="n">${s.fee != null ? fmt(s.fee) : '—'}</td><td class="n">${s.cat === 'private' || s.fee != null ? fmt(s.paid) : '—'}</td><td class="n">${s.remaining != null ? fmt(Math.max(s.remaining, 0)) : '—'}</td><td><span class="pill ${s.status}">${STATUS[s.status]}</span></td></tr>`).join('');
+    $('#tb').innerHTML = rows.slice(0, 400).map(s => `<tr data-sid="${s.id}" class="${editable(s) ? 'ed' : ''}"><td>${esc(s.name)}<div class="mut" style="font-size:12px">${esc(s.parent)}</div></td><td>${s.cat === 'private' ? 'خاص' : (s.cat === 'company' ? 'شركة: ' : 'ملحقية: ') + esc(s.group)}</td><td>${esc(s.grade)}</td><td class="n">${s.fee != null ? fmt(s.fee) : (s.listPrice ? '<span class="mut">' + fmt(s.listPrice) + (s.cat === 'attache' ? ' سنوي' : ' فصل') + '</span>' : '—')}</td><td class="n">${s.cat === 'private' || s.fee != null ? fmt(s.paid) : '—'}</td><td class="n">${s.remaining != null ? fmt(Math.max(s.remaining, 0)) : '—'}</td><td><span class="pill ${s.status}">${STATUS[s.status]}</span></td><td>${s.cat === 'private' ? '' : (s.invoice ? esc(s.invoice) : '<b style="color:#b42318">⚠ لا توجد فاتورة / بيانات ناقصة</b>')}</td></tr>`).join('');
   };
   $('#q').oninput = e => { filters.q = e.target.value; draw(); };
   $('#fc').onchange = e => { filters.cat = e.target.value; draw(); };
   $('#fg').onchange = e => { filters.group = e.target.value; draw(); };
   $('#fs').onchange = e => { filters.status = e.target.value; draw(); };
+  $('#tb').onclick = e => { const tr = e.target.closest('tr[data-sid]'); if (tr) editStudent(D.students[+tr.dataset.sid]); };
   draw();
 }
 
@@ -233,6 +394,58 @@ function vPayments() {
 function vChecks() {
   $('#view').innerHTML = `<h2>ملاحظات على البيانات</h2><p class="mut">هذه أخطاء أو نواقص محتملة في ملف Excel. أرقام الصفوف هي أرقامها في الورقة المذكورة.</p><ul class="chk">${D.checks.map(c => `<li><span class="tag ${c.level === 'warn' ? 'warn' : ''}">${esc(c.sheet || '')}</span> ${esc(c.title)} — <b>${c.count}</b>${c.rows[0] !== '—' ? '<br><span class="mut">صفوف: ' + c.rows.join('، ') + '</span>' : ''}</li>`).join('') || '<li>لا توجد ملاحظات 🎉</li>'}</ul>`;
 }
+
+// ---------- salaries ----------
+function salKpis() {
+  const T = D.salaries.totals;
+  if (!T) { $('#kpis').innerHTML = ''; return; }
+  $('#kpis').innerHTML =
+    kpi('عدد الموظفين', T.count, '') + kpi('إجمالي الرواتب الأساسية', TL(T.base), '') + kpi('إجمالي المدفوع فعلياً', TL(T.net), 'نقداً + حوالة', 'red') +
+    kpi('نقداً (NAKIT)', TL(T.cash), T.net ? pct(T.cash / T.net) : '') + kpi('حوالة (HAVALE)', TL(T.bank), T.net ? pct(T.bank / T.net) : '') + kpi('متوسط الراتب', TL(T.avg), 'أعلى راتب ' + TL(T.max));
+}
+function vSalOver() {
+  const T = D.salaries.totals;
+  if (!T) { $('#view').innerHTML = '<p class="mut">لم أجد ورقة الرواتب (يجب أن تحتوي عمود «اسم الموظف»).</p>'; return; }
+  const mx = Math.max(1, ...T.byJob.map(j => j.total));
+  $('#view').innerHTML = `<div class="msg">العملة المعروضة: الليرة التركية ₺ (افتراضاً). الفرق بين المدفوع فعلياً والأساسي = ${TL(T.net - T.base)} (علاوات/مبالغ إضافية في عمودَي NAKIT/HAVALE).</div>
+  <h2>الحسومات والإضافات</h2>
+  <div class="grid">${kpi('غياب وتأخير', TL(T.absence), '')}${kpi('مكافآت', TL(T.bonus), '')}${kpi('استقطاع خدمة', TL(T.service), '')}${kpi('عمل إضافي', TL(T.overtime), '')}${kpi('سلف من المرتب', TL(T.advance), '')}</div>
+  <h2 style="margin-top:16px">حسب الوظيفة</h2>
+  <table>${T.byJob.map(j => `<tr><td>${esc(j.job)}</td><td class="n">${j.count}</td><td class="n">${TL(j.total)}</td><td style="width:35%"><div class="bar"><i style="width:${j.total / mx * 100}%"></i></div></td></tr>`).join('')}</table>`;
+}
+function vSalList() {
+  const R = D.salaries.rows;
+  $('#view').innerHTML = `<div class="row"><input type="search" id="q" placeholder="بحث بالاسم أو الوظيفة"></div><div class="scroll"><table><thead><tr><th>الموظف</th><th>الوظيفة</th><th class="n">الأساسي</th><th class="n">سلفة</th><th class="n">نقداً</th><th class="n">حوالة</th><th class="n">المدفوع</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  const draw = () => { const q = $('#q').value.trim(); $('#tb').innerHTML = R.filter(x => !q || (x.name + x.nameTr + x.job).includes(q)).map(x => `<tr data-rid="${R.indexOf(x)}" class="${canWrite('sal') ? 'ed' : ''}"><td>${esc(x.name)}</td><td>${esc(x.job)}</td><td class="n">${TL(x.base)}</td><td class="n">${x.advance ? TL(x.advance) : '—'}</td><td class="n">${x.cash ? TL(x.cash) : '—'}</td><td class="n">${x.bank ? TL(x.bank) : '—'}</td><td class="n"><b>${TL(x.net)}</b></td></tr>`).join(''); };
+  $('#tb').onclick = e => { const tr = e.target.closest('tr[data-rid]'); if (tr) editSalary(R[+tr.dataset.rid]); };
+  $('#q').oninput = draw; draw();
+}
+
+// ---------- debts the school owes ----------
+const money = (v, cur) => (cur === 'TRY' ? '₺' : '$') + Math.round(v).toLocaleString('en');
+function sdKpis() {
+  const S = D.schoolDebts;
+  if (!S.sheet || !S.totals) { $('#kpis').innerHTML = ''; return; }
+  const parts = Object.entries(S.totals.byCur);
+  $('#kpis').innerHTML = kpi('عدد الديون', S.totals.count, '') + parts.map(([cur, t]) =>
+    kpi('المتبقي (' + cur + ')', money(t.remaining, cur), 'من ' + money(t.amount, cur) + ' · مسدَّد ' + money(t.paid, cur), 'red') + (t.overdue ? kpi('متأخر (' + cur + ')', money(t.overdue, cur), 'تجاوز تاريخ الاستحقاق', 'red') : '')).join('');
+}
+function sdMissing() {
+  return `<div class="msg">لم أجد ورقة «ديون المدرسة» في ملف Excel. أضف ورقة جديدة بهذا الاسم وبهذه الأعمدة في الصف الأول:<br><b>الجهة الدائنة | النوع | المبلغ | المدفوع | العملة | تاريخ الاستحقاق | ملاحظات</b><br>العملة: USD أو TRY. المتبقي يُحسب تلقائياً. يوجد ملف قالب جاهز (قالب-ديون-المدرسة.xlsx).</div>`;
+}
+function vSdOver() {
+  const S = D.schoolDebts;
+  if (!S.sheet) { $('#view').innerHTML = sdMissing(); return; }
+  if (!S.rows.length) { $('#view').innerHTML = '<p class="mut">الورقة فارغة بعد. أضف الديون في الصفوف تحت العناوين.</p>'; return; }
+  const bt = new Map(); S.rows.forEach(x => { const k = x.type + '|' + x.cur; const t = bt.get(k) || { type: x.type, cur: x.cur, rem: 0, n: 0 }; t.rem += Math.max(x.remaining, 0); t.n++; bt.set(k, t); });
+  $('#view').innerHTML = `<h2>حسب النوع</h2><table>${[...bt.values()].sort((a, b) => b.rem - a.rem).map(t => `<tr><td>${esc(t.type)}</td><td class="n">${t.n}</td><td class="n">${money(t.rem, t.cur)}</td></tr>`).join('')}</table>`;
+}
+function vSdList() {
+  const S = D.schoolDebts;
+  if (!S.sheet) { $('#view').innerHTML = sdMissing(); return; }
+  $('#view').innerHTML = `<div class="scroll"><table><tr><th>الجهة</th><th>النوع</th><th class="n">المبلغ</th><th class="n">المدفوع</th><th class="n">المتبقي</th><th>الاستحقاق</th><th>ملاحظات</th></tr>${[...S.rows].sort((a, b) => b.remaining - a.remaining).map(x => `<tr data-kind="sd" data-rid="${S.rows.indexOf(x)}" class="${canWrite('main') ? 'ed' : ''}"><td>${esc(x.who)}</td><td>${esc(x.type)}</td><td class="n">${money(x.amount, x.cur)}</td><td class="n">${money(x.paid, x.cur)}</td><td class="n"><b>${money(Math.max(x.remaining, 0), x.cur)}</b></td><td>${dstr(x.due)}${x.overdue ? ' <span class="pill unpaid">متأخر</span>' : ''}</td><td>${esc(x.notes)}</td></tr>`).join('')}</table></div>`;
+}
+
 </script>
 </body>
 </html>

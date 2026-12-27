@@ -172,6 +172,7 @@ onAuthStateChanged(auth,async user=>{
     return;
   }
   const isAdmin=profile.role==="admin";
+  if(isAdmin && location.hash!=="#portal"){ location.replace("dashboard.html"); return; }
   $("loginView").classList.add("hidden"); $("portalView").classList.remove("hidden"); $("logoutBtn").classList.remove("hidden");
   $("hello").textContent="مرحباً "+(profile.name||user.email);
   $("roleTag").textContent=isAdmin?"مدير":"موظف";

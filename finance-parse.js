@@ -59,6 +59,7 @@ function cols(header) {
   const all = (re) => h.map((x, i) => re.test(x) ? i : -1).filter(i => i >= 0);
   return { h, find, all };
 }
+const L = i => { if (i == null || i < 0) return null; let n = i + 1, t = ''; while (n > 0) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; };
 const cell = (row, i) => (i >= 0 && row ? row[i] : null);
 const text = v => (v == null ? '' : norm(v));
 const yes = v => /^(yes|y|نعم|✓|true|1)$/i.test(norm(v));
@@ -95,12 +96,21 @@ function parsePrivate(XLSX, wb) {
       excelRemaining: num(cell(row, I.rem)), phone: text(cell(row, I.phone)),
       reg: parseDate(cell(row, I.reg)), notes: text(cell(row, I.notes)),
       methods: meths.map(i => text(cell(row, i))).filter(Boolean),
+      sheet: name, cells: { fee: L(I.fee), pays: pays.map(L) },
     });
   }
   return { sheet: name, rows: out };
 }
 
 // ---------- company + attache ----------
+// قائمة الأسعار: الشركات لكل فصل، الملحقية للسنة كاملة
+function listPrice(kind, grade) {
+  const g = String(grade || '').trim();
+  let band;
+  if (/تمهيدي|روضة|الروضة|حضانة/.test(g)) band = 0;
+  else { const n = parseInt(g.replace(/[^\d]/g, ''), 10); if (!n) return null; band = n <= 6 ? 1 : n <= 9 ? 2 : 3; }
+  return (kind === 'company' ? [2200, 2365, 2530, 2750] : [4180, 4400, 4950, 5225])[band];
+}
 function parseSponsored(XLSX, wb, kind) {
   const name = kind === 'company' ? findSheet(wb, 'طلاب', 'الشركات') : findSheet(wb, 'طلاب', 'الملحقية');
   if (!name) return { sheet: null, rows: [] };
@@ -111,7 +121,7 @@ function parseSponsored(XLSX, wb, kind) {
   const I = {
     file: c.find('ر.م', 'رقمالملف'), name: c.find('اسمالطالب'), parent: c.find('ولي'), grade: c.find('الصف'),
     group: c.find('اسمالشركة'), phone: c.find('هاتف'), reg: c.find('تاريخالتسجيل'), notes: c.find('ملاحظات'),
-    fee: c.find('الرسوم', 'الرسمالسنوي', 'القسط'), delegate: c.find('الموفد'),
+    fee: c.find('الرسوم', 'الرسمالسنوي', 'القسط'), delegate: c.find('الموفد'), inv: c.find('رقمالفاتورة', 'الفاتورة'),
   };
   const supports = c.all(/(رسالة|رسائل)الدعم/);
   const pays = c.all(/^دفعسمستر\d/);
@@ -129,8 +139,10 @@ function parseSponsored(XLSX, wb, kind) {
       support: supports.length ? supports.some(i => yes(cell(row, i))) : false,
       phone: text(cell(row, I.phone)), reg: parseDate(cell(row, I.reg)), notes: text(cell(row, I.notes)),
       delegate: text(cell(row, I.delegate)),
+      invoice: text(cell(row, I.inv)), listPrice: listPrice(kind, text(cell(row, I.grade))),
       fee, paid, remaining: fee != null ? fee - paid : null,
       payMarks: payVals.map(v => (v == null ? '' : text(v))),
+      sheet: name, cells: { fee: L(I.fee) },
       status: fee == null ? 'nofee' : paid >= fee && fee > 0 ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
     });
   }
@@ -206,6 +218,82 @@ function parseLog(XLSX, wb) {
   return { sheet: name, rows: out };
 }
 
+
+// ---------- salaries (admin-only page) ----------
+function parseSalaries(XLSX, wb) {
+  for (const name of wb.SheetNames) {
+    const rows = grid(XLSX, wb.Sheets[name]);
+    const hi = headerIndex(rows, x => x.includes('اسمالموظف'));
+    if (hi < 0) continue;
+    const c = cols(rows[hi]);
+    const I = { name: c.find('اسمالموظف'), tr: c.find('بالتركي'), job: c.find('الوظيفة'), base: c.find('الراتبالأساسي', 'الراتب'),
+      absence: c.find('غياب'), bonus: c.find('مكافئة', 'مكافأة'), service: c.find('استقطاع'), overtime: c.find('عملاضافي', 'عمل'), advance: c.find('سلفة') };
+    // cash / transfer / net columns sit to the right of the header's named columns (NAKIT / HAVALE in the row above)
+    let cash = -1, bank = -1;
+    for (let r = Math.max(0, hi - 2); r <= hi; r++) (rows[r] || []).forEach((v, i) => {
+      const t = norm(v).toUpperCase(); if (t === 'NAKIT') cash = i; if (t === 'HAVALE') bank = i;
+    });
+    const netCol = cash >= 0 || bank >= 0 ? Math.max(cash, bank) + 2 : -1;
+    const out = [];
+    for (let r = hi + 1; r < rows.length; r++) {
+      const row = rows[r]; const nm = text(cell(row, I.name)) || text(cell(row, I.tr));
+      if (!nm || nm.startsWith('◀')) continue;
+      const base = num(cell(row, I.base));
+      if (base == null) continue;
+      const g = i => num(cell(row, i)) ?? 0;
+      const absence = g(I.absence), bonus = g(I.bonus), service = g(I.service), overtime = g(I.overtime), advance = g(I.advance);
+      const cashV = cash >= 0 ? g(cash) : 0, bankV = bank >= 0 ? g(bank) : 0;
+      const paidOut = cashV + bankV;
+      out.push({ row: r + 1, name: nm, nameTr: text(cell(row, I.tr)), job: text(cell(row, I.job)) || 'وظيفة غير مكتوبة', base, absence, bonus, service, overtime, advance,
+        net: num(cell(row, netCol)) || paidOut || base, cash: cashV, bank: bankV,
+        sheet: name, cells: { base: L(I.base), advance: L(I.advance), cash: L(cash), bank: L(bank) } });
+    }
+    if (!out.length) continue;
+    const sum = f => out.reduce((a, x) => a + f(x), 0);
+    const jm = new Map();
+    out.forEach(x => { const j = jm.get(x.job) || { job: x.job, count: 0, total: 0 }; j.count++; j.total += x.net; jm.set(x.job, j); });
+    const T = { sheet: name, count: out.length, base: sum(x => x.base), net: sum(x => x.net), cash: sum(x => x.cash), bank: sum(x => x.bank),
+      absence: sum(x => x.absence), bonus: sum(x => x.bonus), service: sum(x => x.service), overtime: sum(x => x.overtime), advance: sum(x => x.advance),
+      byJob: [...jm.values()].sort((a, b) => b.total - a.total) };
+    T.avg = T.count ? T.net / T.count : 0;
+    const top = [...out].sort((a, b) => b.net - a.net)[0];
+    T.max = top ? top.net : 0;
+    const chk = [];
+    const noPay = out.filter(x => x.net === x.base && !x.cash && !x.bank).map(x => x.row);
+    if (cash >= 0 && noPay.length) chk.push({ level: 'info', sheet: name, title: 'موظفون بدون مبلغ في عمودَي NAKIT/HAVALE (حُسب صافيهم = الراتب الأساسي)', count: noPay.length, rows: noPay.slice(0, 60) });
+    return { sheet: name, rows: out, totals: T, checks: chk };
+  }
+  return { sheet: null, rows: [], totals: null, checks: [] };
+}
+
+// ---------- debts the SCHOOL owes (new sheet «ديون المدرسة») ----------
+function parseSchoolDebts(XLSX, wb) {
+  const name = wb.SheetNames.find(n => { const t = norm(n); return t.includes('ديون') && t.includes('المدرسة'); });
+  if (!name) return { sheet: null, rows: [], totals: null };
+  const rows = grid(XLSX, wb.Sheets[name]);
+  const hi = headerIndex(rows, x => x.includes('الدائن') || x.includes('الجهة'));
+  if (hi < 0) return { sheet: name, rows: [], totals: null };
+  const c = cols(rows[hi]);
+  const I = { who: c.find('الدائن', 'الجهة'), type: c.find('النوع', 'البند'), amount: c.find('المبلغ'), paid: c.find('المدفوع', 'المسدد'),
+    cur: c.find('العملة'), due: c.find('الاستحقاق'), notes: c.find('ملاحظات') };
+  const out = [];
+  const today = new Date();
+  for (let r = hi + 1; r < rows.length; r++) {
+    const row = rows[r]; const who = text(cell(row, I.who));
+    if (!who || isDash(who)) continue;
+    const amount = num(cell(row, I.amount)); if (amount == null) continue;
+    const paid = num(cell(row, I.paid)) ?? 0;
+    const cur = /try|tl|ليرة|₺/i.test(text(cell(row, I.cur))) ? 'TRY' : 'USD';
+    const due = parseDate(cell(row, I.due));
+    const remaining = amount - paid;
+    out.push({ row: r + 1, who, type: text(cell(row, I.type)) || '—', amount, paid, remaining, cur, due, notes: text(cell(row, I.notes)),
+      overdue: remaining > 0 && due != null && due < today, sheet: name, cells: { amount: L(I.amount), paid: L(I.paid) } });
+  }
+  const T = { count: out.length, byCur: {} };
+  out.forEach(x => { const t = T.byCur[x.cur] || (T.byCur[x.cur] = { amount: 0, paid: 0, remaining: 0, overdue: 0 }); t.amount += x.amount; t.paid += x.paid; t.remaining += Math.max(x.remaining, 0); if (x.overdue) t.overdue += x.remaining; });
+  return { sheet: name, rows: out, totals: T };
+}
+
 // ---------- main ----------
 export function parseWorkbook(XLSX, wb) {
   const priv = parsePrivate(XLSX, wb);
@@ -213,6 +301,8 @@ export function parseWorkbook(XLSX, wb) {
   const att = parseSponsored(XLSX, wb, 'attache');
   const debts = parseDebts(XLSX, wb);
   const log = parseLog(XLSX, wb);
+  const sal = parseSalaries(XLSX, wb);
+  const sd = parseSchoolDebts(XLSX, wb);
 
   const sum = (a, f) => a.reduce((s, x) => s + (f(x) || 0), 0);
   const withFee = priv.rows.filter(s => s.fee != null && s.fee > 0);
@@ -282,11 +372,13 @@ export function parseWorkbook(XLSX, wb) {
     add('info', log.sheet, `مجموع سجل الدفعات (${Math.round(L.total).toLocaleString('en')}) يختلف عن مجموع المدفوع في ورقة الطلاب الخاص (${Math.round(P.paid).toLocaleString('en')})`, ['—'], 'قد يشمل السجل دفعات الشركات أو لا يكون محدّثاً');
   add('info', log.sheet, 'دفعات في السجل بدون تاريخ مفهوم', log.rows.filter(l => !l.date).map(l => l.row));
 
+  checks.push(...sal.checks);
   return {
     sheets: { private: priv.sheet, company: comp.sheet, attache: att.sheet, debts: debts.sheet, log: log.sheet },
     students: [...priv.rows, ...comp.rows, ...att.rows],
     debts: debts.rows, log: log.rows,
     totals: { private: P, company: C, attache: A, debts: D, log: L, students: priv.rows.length + comp.rows.length + att.rows.length },
     checks,
+    salaries: sal, schoolDebts: sd,
   };
 }
