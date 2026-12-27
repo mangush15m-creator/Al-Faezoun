@@ -22,6 +22,7 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
     match /invoices/{id} { allow read: if isViewer(); allow write: if isAdmin(); match /chunks/{c} { allow read: if isViewer(); allow write: if isAdmin(); } }
+    match /schooldebts/{id} { allow read: if isViewer(); allow write: if isAdmin(); }
     match /snapshot/{id} { allow read: if isViewer(); allow write: if isAdmin(); }
     match /documents/{id} {
       allow read: if isStaff();
