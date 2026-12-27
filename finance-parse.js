@@ -220,8 +220,9 @@ function parseLog(XLSX, wb) {
 
 
 // ---------- salaries (admin-only page) ----------
-function parseSalaries(XLSX, wb) {
+function parseSalaries(XLSX, wb, only) {
   for (const name of wb.SheetNames) {
+    if (only && name !== only) continue;
     const rows = grid(XLSX, wb.Sheets[name]);
     const hi = headerIndex(rows, x => x.includes('اسمالموظف'));
     if (hi < 0) continue;
@@ -264,6 +265,13 @@ function parseSalaries(XLSX, wb) {
     return { sheet: name, rows: out, totals: T, checks: chk };
   }
   return { sheet: null, rows: [], totals: null, checks: [] };
+}
+
+// every sheet of a salaries workbook that has a staff table = one month each
+export function parseAllSalaries(XLSX, wb) {
+  const by = {};
+  for (const n of wb.SheetNames) { const s = parseSalaries(XLSX, wb, n); if (s.rows.length) by[n] = s; }
+  return by;
 }
 
 // ---------- debts the SCHOOL owes (new sheet «ديون المدرسة») ----------

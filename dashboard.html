@@ -113,7 +113,7 @@ import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/fi
 import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { MS } from "./ms-config.js";
-import { parseWorkbook } from "./finance-parse.js";
+import { parseWorkbook, parseAllSalaries } from "./finance-parse.js";
 
 const $ = s => document.querySelector(s);
 const fmt = n => n == null ? '—' : '$' + Math.round(n).toLocaleString('en');
@@ -136,7 +136,7 @@ onAuthStateChanged(auth, async user => {
 });
 
 // ---------- state ----------
-let VIEWER = false;
+let VIEWER = false, salPick = null;
 let D = null, mode = 'fin', tab = 'overview', filters = { q: '', cat: 'all', status: 'all', group: 'all' };
 let live = false; // true only when data came from OneDrive (so edits can be written back)
 let SRC = { main: null, sal: null }; // {driveId,itemId,name}
@@ -245,9 +245,16 @@ async function loadLive(interactive) {
     notice('جارٍ قراءة ملف Excel من OneDrive…');
     const main = await fetchBook(MS.shareLink, token);
     const d = parseWorkbook(XLSX, main.wb); SRC.main = main.src; SRC.sal = main.src;
-    if (MS.salariesLink) { const s = await fetchBook(MS.salariesLink, token); d.salaries = parseWorkbook(XLSX, s.wb).salaries; SRC.sal = s.src; }
+    if (MS.salariesLink) {
+      try {
+        const s = await fetchBook(MS.salariesLink, token); const all = parseAllSalaries(XLSX, s.wb), names = Object.keys(all);
+        d.salaryBy = all; d.salaryMonths = names; SRC.sal = s.src;
+        d.salMonth = names.includes(salPick) ? salPick : names[names.length - 1];
+        d.salaries = d.salMonth ? all[d.salMonth] : { sheet: null, rows: [], totals: null, checks: [] };
+        if (!names.length) notice('فتحتُ ملف الرواتب لكن لم أجد فيه جدولاً فيه عمود «اسم الموظف».');
+      } catch (e) { notice('تعذّر فتح ملف الرواتب (' + esc(e.message) + ')', 'err'); d.salaries = { sheet: null, rows: [], totals: null, checks: [] }; }
+    }
     live = true; setData(d, 'OneDrive · ' + (main.mod || '').slice(0, 16).replace('T', ' ')); saveSnapshot(d);
-    notice('');
     clearInterval(timer); timer = setInterval(() => { if (!$('#dlg').open) loadLive(false); }, MS.refreshMinutes * 60000);
   } catch (e) { notice('تعذّر التحديث من OneDrive: ' + esc(e.message || e.errorCode) + '<br>يمكنك استخدام «رفع ملف» كبديل.', 'err'); }
   finally { $('#btnLive').disabled = false; }
@@ -416,11 +423,16 @@ function salKpis() {
     kpi('عدد الموظفين', T.count, '') + kpi('إجمالي الرواتب الأساسية', TL(T.base), '') + kpi('إجمالي المدفوع فعلياً', TL(T.net), 'نقداً + حوالة', 'red') +
     kpi('نقداً (NAKIT)', TL(T.cash), T.net ? pct(T.cash / T.net) : '') + kpi('حوالة (HAVALE)', TL(T.bank), T.net ? pct(T.bank / T.net) : '') + kpi('متوسط الراتب', TL(T.avg), 'أعلى راتب ' + TL(T.max));
 }
+function monthBar() {
+  if (!D.salaryMonths || D.salaryMonths.length < 2) return D.salMonth ? `<div class="mut" style="margin-bottom:8px">الشهر: <b>${esc(D.salMonth)}</b></div>` : '';
+  return `<div class="row"><label>الشهر: <select id="salMonth">${D.salaryMonths.map(m => `<option ${m === D.salMonth ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label></div>`;
+}
+document.addEventListener('change', e => { if (e.target.id === 'salMonth') { salPick = e.target.value; D.salMonth = salPick; D.salaries = D.salaryBy[salPick]; renderAll(); } });
 function vSalOver() {
   const T = D.salaries.totals;
   if (!T) { $('#view').innerHTML = '<p class="mut">لم أجد ورقة الرواتب (يجب أن تحتوي عمود «اسم الموظف»).</p>'; return; }
   const mx = Math.max(1, ...T.byJob.map(j => j.total));
-  $('#view').innerHTML = `<div class="msg">العملة المعروضة: الليرة التركية ₺ (افتراضاً). الفرق بين المدفوع فعلياً والأساسي = ${TL(T.net - T.base)} (علاوات/مبالغ إضافية في عمودَي NAKIT/HAVALE).</div>
+  $('#view').innerHTML = monthBar() + `<div class="msg">العملة المعروضة: الليرة التركية ₺ (افتراضاً). الفرق بين المدفوع فعلياً والأساسي = ${TL(T.net - T.base)} (علاوات/مبالغ إضافية في عمودَي NAKIT/HAVALE).</div>
   <h2>الحسومات والإضافات</h2>
   <div class="grid">${kpi('غياب وتأخير', TL(T.absence), '')}${kpi('مكافآت', TL(T.bonus), '')}${kpi('استقطاع خدمة', TL(T.service), '')}${kpi('عمل إضافي', TL(T.overtime), '')}${kpi('سلف من المرتب', TL(T.advance), '')}</div>
   <h2 style="margin-top:16px">حسب الوظيفة</h2>
@@ -428,7 +440,7 @@ function vSalOver() {
 }
 function vSalList() {
   const R = D.salaries.rows;
-  $('#view').innerHTML = `<div class="row"><input type="search" id="q" placeholder="بحث بالاسم أو الوظيفة"></div><div class="scroll"><table><thead><tr><th>الموظف</th><th>الوظيفة</th><th class="n">الأساسي</th><th class="n">سلفة</th><th class="n">نقداً</th><th class="n">حوالة</th><th class="n">المدفوع</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  $('#view').innerHTML = monthBar() + `<div class="row"><input type="search" id="q" placeholder="بحث بالاسم أو الوظيفة"></div><div class="scroll"><table><thead><tr><th>الموظف</th><th>الوظيفة</th><th class="n">الأساسي</th><th class="n">سلفة</th><th class="n">نقداً</th><th class="n">حوالة</th><th class="n">المدفوع</th></tr></thead><tbody id="tb"></tbody></table></div>`;
   const draw = () => { const q = $('#q').value.trim(); $('#tb').innerHTML = R.filter(x => !q || (x.name + x.nameTr + x.job).includes(q)).map(x => `<tr data-rid="${R.indexOf(x)}" class="${canWrite('sal') ? 'ed' : ''}"><td>${esc(x.name)}</td><td>${esc(x.job)}</td><td class="n">${TL(x.base)}</td><td class="n">${x.advance ? TL(x.advance) : '—'}</td><td class="n">${x.cash ? TL(x.cash) : '—'}</td><td class="n">${x.bank ? TL(x.bank) : '—'}</td><td class="n"><b>${TL(x.net)}</b></td></tr>`).join(''); };
   $('#tb').onclick = e => { const tr = e.target.closest('tr[data-rid]'); if (tr) editSalary(R[+tr.dataset.rid]); };
   $('#q').oninput = draw; draw();
