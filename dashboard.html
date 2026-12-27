@@ -225,10 +225,14 @@ async function gj(url, token, opt = {}) {
 }
 async function fetchBook(link, token) {
   const m = await gj(`/shares/u!${b64url(link)}/driveItem?$select=id,name,lastModifiedDateTime,parentReference,@microsoft.graph.downloadUrl`, token);
-  const dl = m['@microsoft.graph.downloadUrl'];
-  let r = dl ? await fetch(dl) : null;
-  if (!r || !r.ok) r = await fetch(`${G}/drives/${m.parentReference.driveId}/items/${m.id}/content`, { headers: { Authorization: 'Bearer ' + token } });
-  if (!r.ok) throw new Error('download ' + r.status + (dl ? '' : ' (no link)'));
+  const dl = m['@microsoft.graph.downloadUrl'], H = { headers: { Authorization: 'Bearer ' + token } }, why = [];
+  const tries = [];
+  if (dl) tries.push(['link', () => fetch(dl)]);
+  tries.push(['share', () => fetch(`${G}/shares/u!${b64url(link)}/driveItem/content`, H)]);
+  if (m.parentReference && m.parentReference.driveId) tries.push(['drive', () => fetch(`${G}/drives/${m.parentReference.driveId}/items/${m.id}/content`, H)]);
+  let r = null;
+  for (const [n, f] of tries) { try { const x = await f(); if (x.ok) { r = x; break; } why.push(n + ' ' + x.status); } catch (e) { why.push(n + ' blocked'); } }
+  if (!r) throw new Error('download failed: ' + why.join(', ') + (dl ? '' : ' (no link)'));
   const wb = XLSX.read(await r.arrayBuffer(), { type: 'array', cellDates: true, sheetRows: 1500 });
   return { wb, src: { driveId: m.parentReference.driveId, itemId: m.id, name: m.name }, mod: m.lastModifiedDateTime };
 }
