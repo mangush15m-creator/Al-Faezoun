@@ -95,11 +95,12 @@ const CHUNK = 400000; // base64 chars per Firestore doc (limit is ~1 MB)
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 let me = null, items = [];
 $('#btnOut').onclick = async () => { await signOut(auth); location.replace('staff.html'); };
+let VIEWER = false;
 onAuthStateChanged(auth, async user => {
   if (!user) { location.replace('staff.html'); return; }
   try {
     const snap = await getDoc(doc(db, 'users', user.uid));
-    if (snap.exists() && snap.data().role === 'admin') { me = user; $('#gate').classList.add('hide'); $('#app').classList.remove('hide'); load(); }
+    if (snap.exists() && ['admin', 'viewer'].includes(snap.data().role)) { me = user; VIEWER = snap.data().role === 'viewer'; if (VIEWER) { const st = document.createElement('style'); st.textContent = '.del{display:none!important}#app .card:first-of-type{display:none}'; document.head.appendChild(st); } $('#gate').classList.add('hide'); $('#app').classList.remove('hide'); load(); }
     else { $('#gateMsg').textContent = 'هذه الصفحة للمدير فقط.'; setTimeout(() => location.replace('staff.html'), 1500); }
   } catch (e) { $('#gateMsg').textContent = 'تعذّر التحقق: ' + (e.code || e.message); }
 });

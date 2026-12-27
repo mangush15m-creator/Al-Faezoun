@@ -9,6 +9,10 @@ service cloud.firestore {
       return isStaff() &&
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
+    function isViewer() {
+      return isStaff() &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'viewer'];
+    }
     match /users/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
@@ -17,8 +21,8 @@ service cloud.firestore {
       allow read: if isStaff();
       allow create, update, delete: if isAdmin();
     }
-    match /invoices/{id} { allow read, write: if isAdmin(); match /chunks/{c} { allow read, write: if isAdmin(); } }
-    match /snapshot/{id} { allow read, write: if isAdmin(); }
+    match /invoices/{id} { allow read: if isViewer(); allow write: if isAdmin(); match /chunks/{c} { allow read: if isViewer(); allow write: if isAdmin(); } }
+    match /snapshot/{id} { allow read: if isViewer(); allow write: if isAdmin(); }
     match /documents/{id} {
       allow read: if isStaff();
       allow create, update, delete: if isAdmin();
