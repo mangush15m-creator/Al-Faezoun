@@ -95,8 +95,8 @@ function parsePrivate(XLSX, wb) {
       grade: text(cell(row, I.grade)), group: 'طلاب خاص', fee, payments, paid, remaining, status,
       excelRemaining: num(cell(row, I.rem)), phone: text(cell(row, I.phone)),
       reg: parseDate(cell(row, I.reg)), notes: text(cell(row, I.notes)),
-      methods: meths.map(i => text(cell(row, i))).filter(Boolean),
-      sheet: name, cells: { fee: L(I.fee), pays: pays.map(L) },
+      methods: meths.map(i => text(cell(row, i))).filter(Boolean), methodsRaw: meths.map(i => text(cell(row, i))),
+      sheet: name, cells: { fee: L(I.fee), pays: pays.map(L), meths: meths.map(L) },
     });
   }
   return { sheet: name, rows: out };

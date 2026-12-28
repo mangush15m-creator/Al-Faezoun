@@ -63,6 +63,7 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
  th{position:static}.kpi,.card{break-inside:avoid}tr{break-inside:avoid}
  .printhead{display:block;margin-bottom:10px;border-bottom:2px solid var(--g);padding-bottom:6px}.printhead h1{margin:0;font-size:18px;color:var(--g)}.printhead p{margin:2px 0 0;color:var(--mut);font-size:12px}
 }
+.payb{border:1px solid var(--g2);background:#fff;color:var(--g);border-radius:8px;padding:6px 9px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}.payb:hover{background:var(--g);color:#fff}#rcDlg{max-width:860px;width:96%;padding:0}#rcDlg iframe{width:100%;height:78vh;border:0}
 </style>
 </head>
 <body>
@@ -106,6 +107,14 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
 </div>
 
 <dialog id="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="btns"><button id="dlgX">إلغاء</button><button class="ok" id="dlgOk">حفظ في Excel</button></div></dialog>
+
+<dialog id="payDlg"><h3 id="payT"></h3><div id="payInfo" class="msg" style="font-size:13px"></div>
+<label>المبلغ المدفوع الآن ($)<input id="payAmt" type="number" step="any" inputmode="decimal"></label>
+<label>طريقة الدفع<select id="payMeth"><option>نقد</option><option>حوالة</option><option>بطاقة</option></select></label>
+<label>تاريخ الدفع<input id="payDate" type="date"></label>
+<label>ملاحظات (تظهر في الإيصال)<input id="payNote" type="text"></label>
+<div class="btns" style="flex-wrap:wrap"><button id="payX">إلغاء</button><button id="payOnly">إيصال فقط</button><button class="ok" id="paySave">حفظ في Excel + إيصال</button></div></dialog>
+<dialog id="rcDlg"><iframe id="rcFrame"></iframe><div class="btns" style="padding:10px"><button id="rcClose">إغلاق</button><button class="ok" id="rcPrint">🖨 طباعة / حفظ PDF</button></div></dialog>
 
 <dialog id="sdDlg"><h3 id="sdT"></h3><div id="sdB" style="display:grid;gap:8px">
 <label>الجهة الدائنة (مثلاً: المالك، شركة الكهرباء)<input id="sdWho" type="text"></label>
@@ -232,6 +241,65 @@ function editSD(x) {
   $('#sdDel').onclick = async () => { if (!confirm('حذف هذا الدين نهائياً؟')) return; try { await deleteDoc(doc(db, 'schooldebts', x.id)); $('#sdDlg').close(); await loadSD(); } catch (e) { alert('لم يُحذف: ' + (e.code || e.message)); } };
 }
 
+
+// ---------- new payment + receipt (ايصال) ----------
+const nrm = x => String(x || '').replace(/\s+/g, ' ').trim();
+function familyOf(s) { return D.students.filter(x => x.cat === 'private' && nrm(x.parent) === nrm(s.parent)); }
+function openPay(s) {
+  const fam = familyOf(s), total = fam.reduce((a, x) => a + (x.fee || 0), 0), paid = fam.reduce((a, x) => a + x.paid, 0), rem = Math.max(total - paid, 0);
+  const free = (s.cells.pays || []).findIndex((c, i) => !(s.payments[i] > 0));
+  $('#payT').textContent = 'دفعة جديدة: ' + s.name;
+  $('#payInfo').innerHTML = `ولي الأمر: <b>${esc(s.parent)}</b> · عدد الأبناء: ${fam.length}<br>المجموع الكلي للسنة: <b>${fmt(total)}</b> · المدفوع سابقاً: <b>${fmt(paid)}</b> · المتبقي: <b>${fmt(rem)}</b>${free < 0 ? '<br><b style="color:#b42318">خانات الدفعات الأربع ممتلئة لهذا الطالب — يمكنك إصدار الإيصال فقط.</b>' : ''}`;
+  $('#payAmt').value = ''; $('#payNote').value = ''; $('#payDate').value = new Date().toISOString().slice(0, 10);
+  $('#paySave').style.display = editable(s) && free >= 0 ? '' : 'none';
+  $('#payDlg').showModal();
+  const get = () => { const amt = +$('#payAmt').value; if (!(amt > 0)) { alert('اكتب المبلغ المدفوع الآن.'); return null; } return { amt, meth: $('#payMeth').value, date: $('#payDate').value, note: $('#payNote').value.trim() }; };
+  $('#payX').onclick = () => $('#payDlg').close();
+  $('#payOnly').onclick = () => { const v = get(); if (!v) return; $('#payDlg').close(); showReceipt(s, fam, total, paid, v); };
+  $('#paySave').onclick = async () => {
+    const v = get(); if (!v) return;
+    const d = v.date.split('-'), stamp = `${v.meth} - ${d[2]}\\${d[1]}\\${d[0]}`;
+    const ch = [{ which: 'main', sheet: s.sheet, ref: s.cells.pays[free] + s.row, old: s.payments[free] || null, val: v.amt, label: 'دفعة ' + (free + 1) }];
+    if (s.cells.meths && s.cells.meths[free]) ch.push({ which: 'main', sheet: s.sheet, ref: s.cells.meths[free] + s.row, old: (s.methodsRaw && s.methodsRaw[free]) || null, val: stamp, label: 'طريقة الدفع ' + (free + 1) });
+    if (!confirm(`سيُكتب في Excel:\nدفعة ${free + 1} = ${v.amt}\n${stamp}\n\nمتابعة؟`)) return;
+    $('#paySave').disabled = true;
+    try { await writeCells(ch); $('#payDlg').close(); showReceipt(s, fam, total, paid, v); notice('تم حفظ الدفعة في Excel ✓', 'ok'); }
+    catch (e) { $('#payDlg').close(); notice('لم تُحفظ الدفعة: ' + esc(e.message), 'err'); }
+    finally { $('#paySave').disabled = false; }
+  };
+}
+function receiptHTML(s, fam, total, paidBefore, v) {
+  const d = v.date.split('-'), dateS = `${d[2]}/${d[1]}/${d[0]}`, left = Math.max(total - paidBefore - v.amt, 0);
+  const e = esc, $$ = n => '$' + Number(n).toLocaleString('en-US');
+  const kids = fam.map(x => `<tr><td>${e(x.name)}</td><td class="c">${e(x.grade)}</td></tr>`).join('');
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#111;margin:0;padding:14px;font-size:13px}
+.h{display:flex;justify-content:space-between;align-items:center}.h div{font-size:12px;line-height:1.7}.h img{width:84px;height:84px;object-fit:contain}
+h1{text-align:center;font-size:18px;margin:8px 0 12px}
+table{width:100%;border-collapse:collapse;margin-bottom:10px}td,th{border:1px solid #444;padding:7px 8px;text-align:right}th{background:#eef3f1;white-space:nowrap}td.c{text-align:center}
+.big td{font-size:14px}.big b{font-size:16px}.lab{background:#f4f4f4;width:28%;white-space:nowrap}
+.note{font-size:11.5px;line-height:1.7;margin-top:12px}.sign{margin-top:22px;display:flex;justify-content:space-between;align-items:flex-end}.sign img{width:110px;height:110px;object-fit:contain}
+</style></head><body>
+<div class="h"><div>مدرسة الفائزون الحديثة - اسطنبول<br>العام الدراسي 2026 - 2027</div><img src="${location.origin}/logo.jpg" alt=""><div>الإدارة المالية<br>${dateS}</div></div>
+<h1>ايصال رسوم دراسية</h1>
+<table><tr><th style="width:28%">اسم ولي الأمر</th><td>${e(s.parent)}</td></tr><tr><th>رقم الهاتف</th><td dir="ltr" style="text-align:right">${e(s.phone || '')}</td></tr></table>
+<table><tr><th>اسم الطالب / التلميذ</th><th style="width:25%">الصف الدراسي</th></tr>${kids}</table>
+<table class="big"><tr><td class="lab">المجموع الكلي للسنة</td><td><b>${$$(total)}</b></td><td class="lab">عدد الأبناء</td><td>${fam.length}</td></tr>
+<tr><td class="lab">المدفوع سابقاً</td><td>${$$(paidBefore)}</td><td class="lab">القيمة المدفوعة الآن</td><td><b>${$$(v.amt)}</b></td></tr>
+<tr><td class="lab">القيمة المستحقة المتبقية</td><td><b>${$$(left)}</b></td><td class="lab">تاريخ الدفع</td><td>${dateS}</td></tr>
+<tr><td class="lab">طريقة الدفع</td><td colspan="3">${e(v.meth)}</td></tr></table>
+${v.note ? `<table><tr><th style="width:28%">ملاحظات</th><td>${e(v.note)}</td></tr></table>` : ''}
+<div class="note"><b>ملاحظات :</b><br>- يرجى التأكد من وجود وصحة بيانات الطالب في الفاتورة وأهمها رقم هاتف صحيح، الرقم الوطني، العنوان كامل وصحيح، والتواصل مع الإدارة في حال النقص، حيث يتعذر استكمال قيد الطالب في حال نقص البيانات.<br>- يرجى التأكد من تطبيق تخفيض الأخوة على القيمة المستحقة، وتخفيض الدفع مقدماً للعام الدراسي كاملاً.<br>- يعتبر الطالب مسجلاً رسمياً في المدرسة وفي منظومة وزارة التعليم تباعاً، عند استكمال مصوغات التسجيل من مستندات وسداد الرسوم المستحقة.<br>- يتم سداد الرسوم الدراسية بالمدرسة من 9:00 صباحاً وحتى 16:00 عصراً.</div>
+<div class="sign"><div>توقيع المستلم: ____________</div><div style="text-align:center">الإدارة المالية<br><img src="${location.origin}/logo.jpg" alt=""></div></div>
+</body></html>`;
+}
+function showReceipt(s, fam, total, paidBefore, v) {
+  $('#rcFrame').srcdoc = receiptHTML(s, fam, total, paidBefore, v);
+  $('#rcDlg').showModal();
+  $('#rcClose').onclick = () => $('#rcDlg').close();
+  $('#rcPrint').onclick = () => { const w = $('#rcFrame').contentWindow; w.focus(); w.print(); };
+}
+
 // ---------- upload fallback (read-only) ----------
 $('#btnUp').onclick = () => $('#file').click();
 $('#file').onchange = async e => {
@@ -310,7 +378,7 @@ function start() { const h = location.hash.slice(1); if (h === 'sal' || h === 's
 const canWrite = which => live && !!SRC[which === 'sal' ? 'sal' : 'main'];
 const editable = s => canWrite('main') && s.cells && (s.cat === 'private' || s.cells.fee);
 const addr = (ws, ref) => `/drives/${ws.src.driveId}/items/${ws.src.itemId}/workbook/worksheets('${encodeURIComponent(ws.sheet.replace(/'/g, "''"))}')/range(address='${ref}')`;
-const same = (a, b) => (a == null || a === '' ? 0 : +a) === (b == null || b === '' ? 0 : +b);
+const same = (a, b) => { const x = a == null ? '' : a, y = b == null ? '' : b; if ((typeof x === 'string' && x !== '' && isNaN(+x)) || (typeof y === 'string' && y !== '' && isNaN(+y))) return String(x).trim() === String(y).trim(); return (x === '' ? 0 : +x) === (y === '' ? 0 : +y); };
 // changes: [{which:'main'|'sal', sheet, ref, old, val, label}]
 async function writeCells(changes) {
   const token = await getToken(true); if (!token) throw new Error('لم يتم تسجيل الدخول إلى Microsoft');
@@ -426,13 +494,13 @@ function vStudents() {
     const q = filters.q.trim();
     const rows = D.students.filter(s => (filters.cat === 'all' || s.cat === filters.cat) && (filters.group === 'all' || s.group === filters.group) && (filters.status === 'all' || s.status === filters.status) && (!q || (s.name + ' ' + s.parent + ' ' + s.phone).includes(q)));
     $('#cnt').textContent = rows.length + ' طالب';
-    $('#tb').innerHTML = rows.slice(0, 400).map(s => `<tr data-sid="${s.id}" class="${editable(s) ? 'ed' : ''}"><td>${esc(s.name)}<div class="mut" style="font-size:12px">${esc(s.parent)}</div></td><td>${s.cat === 'private' ? 'خاص' : (s.cat === 'company' ? 'شركة: ' : 'ملحقية: ') + esc(s.group)}</td><td>${esc(s.grade)}</td><td class="n">${s.fee != null ? fmt(s.fee) : (s.listPrice ? '<span class="mut">' + fmt(s.listPrice) + (s.cat === 'attache' ? ' سنوي' : ' فصل') + '</span>' : '—')}</td><td class="n">${s.cat === 'private' || s.fee != null ? fmt(s.paid) : '—'}</td><td class="n">${s.remaining != null ? fmt(Math.max(s.remaining, 0)) : '—'}</td><td><span class="pill ${s.status}">${STATUS[s.status]}</span></td><td>${s.cat === 'private' ? '' : (s.invoice ? esc(s.invoice) : '<b style="color:#b42318">⚠ لا توجد فاتورة / بيانات ناقصة</b>')}</td></tr>`).join('');
+    $('#tb').innerHTML = rows.slice(0, 400).map(s => `<tr data-sid="${s.id}" class="${editable(s) ? 'ed' : ''}"><td>${esc(s.name)}<div class="mut" style="font-size:12px">${esc(s.parent)}</div></td><td>${s.cat === 'private' ? 'خاص' : (s.cat === 'company' ? 'شركة: ' : 'ملحقية: ') + esc(s.group)}</td><td>${esc(s.grade)}</td><td class="n">${s.fee != null ? fmt(s.fee) : (s.listPrice ? '<span class="mut">' + fmt(s.listPrice) + (s.cat === 'attache' ? ' سنوي' : ' فصل') + '</span>' : '—')}</td><td class="n">${s.cat === 'private' || s.fee != null ? fmt(s.paid) : '—'}</td><td class="n">${s.remaining != null ? fmt(Math.max(s.remaining, 0)) : '—'}</td><td><span class="pill ${s.status}">${STATUS[s.status]}</span></td><td>${s.cat === 'private' ? (VIEWER ? '' : `<button class="payb" data-pay="${s.id}">💵 دفعة جديدة</button>`) : (s.invoice ? esc(s.invoice) : '<b style="color:#b42318">⚠ لا توجد فاتورة / بيانات ناقصة</b>')}</td></tr>`).join('');
   };
   $('#q').oninput = e => { filters.q = e.target.value; draw(); };
   $('#fc').onchange = e => { filters.cat = e.target.value; draw(); };
   $('#fg').onchange = e => { filters.group = e.target.value; draw(); };
   $('#fs').onchange = e => { filters.status = e.target.value; draw(); };
-  $('#tb').onclick = e => { const tr = e.target.closest('tr[data-sid]'); if (tr) editStudent(D.students[+tr.dataset.sid]); };
+  $('#tb').onclick = e => { const b = e.target.closest('[data-pay]'); if (b) { openPay(D.students[+b.dataset.pay]); return; } const tr = e.target.closest('tr[data-sid]'); if (tr) editStudent(D.students[+tr.dataset.sid]); };
   draw();
 }
 
