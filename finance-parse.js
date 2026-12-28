@@ -96,7 +96,7 @@ function parsePrivate(XLSX, wb) {
       excelRemaining: num(cell(row, I.rem)), phone: text(cell(row, I.phone)),
       reg: parseDate(cell(row, I.reg)), notes: text(cell(row, I.notes)),
       methods: meths.map(i => text(cell(row, i))).filter(Boolean), methodsRaw: meths.map(i => text(cell(row, i))),
-      sheet: name, cells: { fee: L(I.fee), pays: pays.map(L), meths: meths.map(L) },
+      sheet: name, cells: { fee: L(I.fee), pays: pays.map(L), meths: meths.map(L), file: L(I.file), name: L(I.name), parent: L(I.parent), grade: L(I.grade), phone: L(I.phone) },
     });
   }
   return { sheet: name, rows: out };
@@ -142,7 +142,7 @@ function parseSponsored(XLSX, wb, kind) {
       invoice: text(cell(row, I.inv)), listPrice: listPrice(kind, text(cell(row, I.grade))),
       fee, paid, remaining: fee != null ? fee - paid : null,
       payMarks: payVals.map(v => (v == null ? '' : text(v))),
-      sheet: name, cells: { fee: L(I.fee) },
+      sheet: name, cells: { fee: L(I.fee), file: L(I.file), name: L(I.name), parent: L(I.parent), grade: L(I.grade), group: L(I.group), phone: L(I.phone) },
       status: fee == null ? 'nofee' : paid >= fee && fee > 0 ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
     });
   }

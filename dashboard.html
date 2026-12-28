@@ -64,6 +64,8 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
  .printhead{display:block;margin-bottom:10px;border-bottom:2px solid var(--g);padding-bottom:6px}.printhead h1{margin:0;font-size:18px;color:var(--g)}.printhead p{margin:2px 0 0;color:var(--mut);font-size:12px}
 }
 .payb{border:1px solid var(--g2);background:#fff;color:var(--g);border-radius:8px;padding:6px 9px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}.payb:hover{background:var(--g);color:#fff}#rcDlg{max-width:860px;width:96%;padding:0}#rcDlg iframe{width:100%;height:78vh;border:0}
+.fno{display:inline-block;min-width:44px;text-align:center;background:#eef3f1;color:var(--g);border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700}
+.invgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}#invDlg{max-width:760px;width:96%}#invDlg label{display:block;font-size:13px}#ivKids input{width:auto!important;margin:0}#invDlg select,#invDlg input[type=text],#invDlg input[type=date]{width:100%;padding:7px;margin-top:3px}
 </style>
 </head>
 <body>
@@ -92,6 +94,7 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
    <button id="btnCsv">⬇ تنزيل CSV</button>
    <button id="btnPrint">🖨 طباعة / PDF</button>
    <button id="btnUndo" class="hide">↩ تراجع</button>
+   <button id="btnInv">🧾 إنشاء فاتورة</button>
   </div>
   <main>
    <div class="printhead"><h1 id="phTitle"></h1><p id="phDate"></p></div>
@@ -115,6 +118,28 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
 <label>ملاحظات (تظهر في الإيصال)<input id="payNote" type="text"></label>
 <div class="btns" style="flex-wrap:wrap"><button id="payX">إلغاء</button><button id="payOnly">إيصال فقط</button><button class="ok" id="paySave">حفظ في Excel + إيصال</button></div></dialog>
 <dialog id="rcDlg"><iframe id="rcFrame"></iframe><div class="btns" style="padding:10px"><button id="rcClose">إغلاق</button><button class="ok" id="rcPrint">🖨 طباعة / حفظ PDF</button></div></dialog>
+
+<dialog id="invDlg"><h3>🧾 مولّد الفواتير</h3>
+<div class="invgrid">
+<label>النوع<select id="ivCat"><option value="company">شركات (للفصل)</option><option value="attache">ملحقية / قنصلية / سفارة (للسنة)</option></select></label>
+<label>الجهة<select id="ivGrp"></select></label>
+<label>العائلة (ولي الأمر)<select id="ivFam"></select></label>
+<label>الفصل<select id="ivSem"><option>الأول</option><option>الثاني</option></select></label>
+<label>لغة الفاتورة<select id="ivLang"><option value="ar">عربي</option><option value="tr">Türkçe (تركي)</option></select></label>
+<label style="display:flex;gap:8px;align-items:center;margin-top:20px"><input type="checkbox" id="ivStamp" style="width:auto"> إضافة ختم الشركة</label>
+</div>
+<div id="ivLat" class="invgrid" style="display:none;margin-top:6px"><label>Sayın (الجهة بالتركي/الإنجليزي)<input id="ivToLat" type="text" dir="ltr"></label><label>اسم ولي الأمر بالإنجليزي<input id="ivParLat" type="text" dir="ltr"></label></div>
+<div id="ivKids" style="margin:6px 0"></div>
+<div class="invgrid">
+<label>الرقم الاشاري المتاح<select id="ivNum"></select></label>
+<label>أو رقم آخر<input id="ivNumC" type="text" placeholder="مثال: 125"></label>
+<label>التاريخ<input id="ivDate" type="date"></label>
+<label>السادة /<input id="ivTo" type="text"></label>
+</div>
+<div id="ivInfo" class="mut" style="font-size:12.5px;margin:6px 0"></div>
+<div class="btns" style="flex-wrap:wrap"><button id="ivX">إغلاق</button><button id="ivKashf">📋 كشف الجهة (Excel + PDF)</button><button class="ok" id="ivGo">معاينة الفاتورة</button></div></dialog>
+<dialog id="ivView" style="max-width:900px;width:96%;padding:0"><iframe id="ivFrame" style="width:100%;height:80vh;border:0"></iframe><div class="btns" style="padding:10px"><button id="ivClose">إغلاق</button><button id="ivWord">⬇ Word</button><button id="ivPdf">⬇ PDF</button><button class="ok" id="ivPrint">🖨 طباعة</button></div></dialog>
+<dialog id="kView" style="max-width:900px;width:96%;padding:0"><div id="kNums" style="padding:10px;border-bottom:1px solid #ddd;max-height:22vh;overflow:auto;font-size:13px"></div><iframe id="kFrame" style="width:100%;height:62vh;border:0"></iframe><div class="btns" style="padding:10px"><button id="kClose">إغلاق</button><button id="kXls">⬇ Excel</button><button class="ok" id="kPdf">⬇ PDF</button></div></dialog>
 
 <dialog id="sdDlg"><h3 id="sdT"></h3><div id="sdB" style="display:grid;gap:8px">
 <label>الجهة الدائنة (مثلاً: المالك، شركة الكهرباء)<input id="sdWho" type="text"></label>
@@ -270,27 +295,31 @@ function openPay(s) {
 }
 function receiptHTML(s, fam, total, paidBefore, v) {
   const d = v.date.split('-'), dateS = `${d[2]}/${d[1]}/${d[0]}`, left = Math.max(total - paidBefore - v.amt, 0);
-  const e = esc, $$ = n => '$' + Number(n).toLocaleString('en-US');
-  const kids = fam.map(x => `<tr><td>${e(x.name)}</td><td class="c">${e(x.grade)}</td></tr>`).join('');
+  const e = esc, $$ = n => '$' + Number(n).toLocaleString('en-US'), O = location.origin;
+  const th = (x, w) => `<td class="k"${w ? ` style="width:${w}"` : ''}>${x}</td>`;
+  const kidsN = fam.map(x => `<td class="v">${e(x.name)}</td>`).join(''), kidsG = fam.map(x => `<td class="v">${e(x.grade)}</td>`).join('');
+  const n = fam.length;
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
 @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#111;margin:0;padding:14px;font-size:13px}
-.h{display:flex;justify-content:space-between;align-items:center}.h div{font-size:12px;line-height:1.7}.h img{width:84px;height:84px;object-fit:contain}
-h1{text-align:center;font-size:18px;margin:8px 0 12px}
-table{width:100%;border-collapse:collapse;margin-bottom:10px}td,th{border:1px solid #444;padding:7px 8px;text-align:right}th{background:#eef3f1;white-space:nowrap}td.c{text-align:center}
-.big td{font-size:14px}.big b{font-size:16px}.lab{background:#f4f4f4;width:28%;white-space:nowrap}
-.note{font-size:11.5px;line-height:1.7;margin-top:12px}.sign{margin-top:22px;display:flex;justify-content:space-between;align-items:flex-end}.sign img{width:110px;height:110px;object-fit:contain}
+.h{display:grid;grid-template-columns:1fr auto 1fr;align-items:start}.h .r{text-align:right;font-size:12.5px;line-height:1.8}.h .l{text-align:left;font-size:12.5px;line-height:1.8}.h .c{text-align:center}.h img{width:96px;height:auto;display:block;margin:0 auto}
+h1{text-align:center;font-size:18px;margin:6px 0 12px}
+table{width:100%;border-collapse:collapse;margin-bottom:8px;table-layout:auto}td{border:1px solid #333;padding:6px 8px;text-align:center;height:30px}
+td.k{background:#eef3f1;font-weight:600;white-space:nowrap}td.v{background:#fff}.big{font-size:15px;font-weight:700}
+.note{font-size:11px;line-height:1.7;margin-top:10px}
+.foot{margin-top:18px;display:flex;justify-content:space-between;align-items:flex-end;min-height:130px}
+.foot .box{text-align:center;font-size:12.5px;min-width:200px}.foot img{max-height:110px;max-width:200px;object-fit:contain;display:block;margin:4px auto}
 </style></head><body>
-<div class="h"><div>مدرسة الفائزون الحديثة - اسطنبول<br>العام الدراسي 2026 - 2027</div><img src="${location.origin}/logo.jpg" alt=""><div>الإدارة المالية<br>${dateS}</div></div>
+<div class="h"><div class="r">مدرسة الفائزون الحديثة - اسطنبول<br>العام الدراسي 2026 - 2027</div><div class="c"><img src="${O}/seal.png" alt=""></div><div class="l">الإدارة المالية<br>${dateS}</div></div>
 <h1>ايصال رسوم دراسية</h1>
-<table><tr><th style="width:28%">اسم ولي الأمر</th><td>${e(s.parent)}</td></tr><tr><th>رقم الهاتف</th><td dir="ltr" style="text-align:right">${e(s.phone || '')}</td></tr></table>
-<table><tr><th>اسم الطالب / التلميذ</th><th style="width:25%">الصف الدراسي</th></tr>${kids}</table>
-<table class="big"><tr><td class="lab">المجموع الكلي للسنة</td><td><b>${$$(total)}</b></td><td class="lab">عدد الأبناء</td><td>${fam.length}</td></tr>
-<tr><td class="lab">المدفوع سابقاً</td><td>${$$(paidBefore)}</td><td class="lab">القيمة المدفوعة الآن</td><td><b>${$$(v.amt)}</b></td></tr>
-<tr><td class="lab">القيمة المستحقة المتبقية</td><td><b>${$$(left)}</b></td><td class="lab">تاريخ الدفع</td><td>${dateS}</td></tr>
-<tr><td class="lab">طريقة الدفع</td><td colspan="3">${e(v.meth)}</td></tr></table>
-${v.note ? `<table><tr><th style="width:28%">ملاحظات</th><td>${e(v.note)}</td></tr></table>` : ''}
+<table><tr>${th('اسم الطالب / التلميذ', '22%')}${kidsN}</tr><tr>${th('الصف الدراسي')}${kidsG}</tr></table>
+<table><tr>${th('اسم ولي الأمر', '22%')}<td class="v">${e(s.parent)}</td>${th('رقم الهاتف')}<td class="v" dir="ltr">${e(s.phone || '')}</td></tr></table>
+<table><tr>${th('إجمالي الرسوم الدراسية للعام الحالي')}${th('المدفوع سابقاً')}${th('القيمة المدفوعة الآن')}${th('عدد الأبناء')}</tr>
+<tr><td class="big">${$$(total)}</td><td class="big">${$$(paidBefore)}</td><td class="big">${$$(v.amt)}</td><td class="big">${n}</td></tr></table>
+<table><tr>${th('القيمة المستحقة المتبقية')}${th('تاريخ الدفع')}${th('طريقة الدفع')}</tr>
+<tr><td class="big">${$$(left)}</td><td>${dateS}</td><td>${e(v.meth)}</td></tr></table>
+${v.note ? `<table><tr>${th('ملاحظات', '22%')}<td class="v">${e(v.note)}</td></tr></table>` : ''}
 <div class="note"><b>ملاحظات :</b><br>- يرجى التأكد من وجود وصحة بيانات الطالب في الفاتورة وأهمها رقم هاتف صحيح، الرقم الوطني، العنوان كامل وصحيح، والتواصل مع الإدارة في حال النقص، حيث يتعذر استكمال قيد الطالب في حال نقص البيانات.<br>- يرجى التأكد من تطبيق تخفيض الأخوة على القيمة المستحقة، وتخفيض الدفع مقدماً للعام الدراسي كاملاً.<br>- يعتبر الطالب مسجلاً رسمياً في المدرسة وفي منظومة وزارة التعليم تباعاً، عند استكمال مصوغات التسجيل من مستندات وسداد الرسوم المستحقة.<br>- يتم سداد الرسوم الدراسية بالمدرسة من 9:00 صباحاً وحتى 16:00 عصراً.</div>
-<div class="sign"><div>توقيع المستلم: ____________</div><div style="text-align:center">الإدارة المالية<br><img src="${location.origin}/logo.jpg" alt=""></div></div>
+<div class="foot"><div class="box">توقيع المستلم<br><br>____________</div><div class="box">الإدارة المالية<img src="${O}/stamp.png" style="max-height:150px;max-width:190px" alt=""></div></div>
 </body></html>`;
 }
 function showReceipt(s, fam, total, paidBefore, v) {
@@ -298,6 +327,276 @@ function showReceipt(s, fam, total, paidBefore, v) {
   $('#rcDlg').showModal();
   $('#rcClose').onclick = () => $('#rcDlg').close();
   $('#rcPrint').onclick = () => { const w = $('#rcFrame').contentWindow; w.focus(); w.print(); };
+}
+
+
+// ---------- invoice generator (فاتورة) ----------
+const SEED_USED = [...Array(25).keys()].map(i => 100 + i).concat([200, 201, 202, 203, 204, 300, 301, 302, 325, 303, 304, 305], [...Array(11).keys()].map(i => 306 + i), [401, 402, 403], [...Array(9).keys()].map(i => 501 + i), [601, 602, 603]);
+let ISSUED = {};
+async function loadIssued() { try { const x = await getDoc(doc(db, 'snapshot', 'invissued')); if (x.exists()) ISSUED = x.data(); } catch (e) { console.warn(e); } }
+const seriesOf = g => { g = String(g); if (/هروج/.test(g)) return 1; if (/لانوف|مليت|بريق|اكاكوس|أكاكوس/.test(g)) return 2; if (/ثقاف|قنصل|صح|سفار/.test(g)) return 3; if (/وطني/.test(g)) return 4; if (/سرت/.test(g)) return 5; if (/سمد|أسمد|اسمد/.test(g)) return 6; return 0; };
+function usedNums() { const s = new Set(SEED_USED); Object.keys(ISSUED).forEach(k => s.add(+k)); (D ? D.students : []).forEach(x => { const m = String(x.invoice || '').match(/\d{3}/); if (m) s.add(+m[0]); }); return s; }
+const GR_AR = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
+function gradeWords(g) { g = String(g || '').trim(); const n = parseInt(g.replace(/[^\d]/g, ''), 10); if (!n || /[^\d\s]/.test(g)) return g || '—'; if (n <= 6) return GR_AR[n - 1] + ' ابتدائي'; if (n <= 9) return GR_AR[n - 7] + ' اعدادي'; if (n <= 12) return GR_AR[n - 10] + ' ثانوي'; return g; }
+function invoiceHTML(o) {
+  const e = esc, O = location.origin, $$ = n => Number(n).toLocaleString('en-US') + '$';
+  const d = o.date.split('-'), dateS = `${d[2]}/${d[1]}/${d[0]}`, tot = o.kids.reduce((a, k) => a + k.price, 0);
+  const col = o.cat === 'company' ? 'الرسوم الدراسية للفصل ' + o.sem : 'الرسوم الدراسية للعام الدراسي';
+  const per = o.cat === 'company' ? `للفصل الدراسي ${o.sem} من العام 2026/2027.` : 'للعام الدراسي 2026/2027.';
+  const who = o.kids.length > 1 ? 'لأبناء السيد' : 'لابن السيد';
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0}body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#111}
+.pg{position:relative;width:210mm;height:297mm;background:#fff url(${O}/letterhead.jpg) 0 5mm/100% calc(100% - 5mm) no-repeat;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.co{position:absolute;right:10.5%;top:1.2%;font-size:19pt;color:#2b3270;line-height:1.1}
+.ref{position:absolute;left:6%;top:2.6%;width:30%;text-align:right;font-size:11.5pt;line-height:2.9}
+.body{position:absolute;right:11mm;left:11mm;top:49mm;font-size:14pt;line-height:1.9}
+.body p{margin:0 0 5px}
+table.t{width:100%;border-collapse:collapse;margin:10px 0 8px;font-size:12.5pt}
+.t th,.t td{border:1px solid #000;padding:5px 8px;text-align:center}.t th{background:#ffc000;font-weight:600}.t td.tot{background:#a6a6a6}
+.bank{border:1px solid #000;padding:8px 12px;margin:14px 0 0 auto;width:86%;direction:ltr;text-align:left;font-size:11.5pt;line-height:1.55}
+.thx{text-align:center;margin-top:16px;font-size:14pt}
+</style></head><body><div class="pg">
+<div class="co">شركة توليب التعليمية</div>
+<div class="ref">رقم الاشاري : <span dir="ltr">${e(o.ref)}</span><br>التاريخ: <span dir="ltr">${dateS}</span></div>
+<div class="body">
+<p style="font-size:16pt">السادة / ${e(o.to)}</p>
+<p>بعد التحية..</p>
+<p>نحيل اليكم فاتورة خاصة بالرسوم الدراسية ${who}/ ${e(o.parent)}</p>
+<p>${per}</p>
+<table class="t"><tr><th style="width:44%">اسم الطالب</th><th style="width:26%">المرحلة الدراسية</th><th>${col}</th></tr>
+${o.kids.map(k => `<tr><td>${e(k.name)} ${e(o.parent)}</td><td>${e(gradeWords(k.grade))}</td><td>${$$(k.price)}</td></tr>`).join('')}
+<tr><td class="tot" colspan="2">المجموع</td><td>${$$(tot)}</td></tr></table>
+<p>إدارة المدرسة /</p>
+<div class="bank">A&amp;T BANK – ARAB TURKISH BANK<br>ISTANBUL CENTRAL BRANCH<br>Branch Code: 9142<br>SWIFT Code: ATUBTRISXXX<br>Name(اسم المستفيد): TULIB EĞİTİM VE DAN.HİZM.A.Ş.<br>IBAN (USD): TR 0500 0910 0000 0914 2100 5341<br>Customer No: 134969<br>Bank Address: Valikonağı Cad. No:10, Nişantaşı – Şişli / İstanbul</div>
+<div class="thx">شاكرين حسن تعاونكم</div>
+</div></div></body></html>`;
+}
+
+// ----- libraries (loaded on demand) -----
+const LIBS = { docx: ['https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js', () => window.docx], ExcelJS: ['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', () => window.ExcelJS], html2canvas: ['https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', () => window.html2canvas], jspdf: ['https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', () => window.jspdf] };
+async function lib(k) { const [u, g] = LIBS[k]; if (g()) return g(); await new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => no(new Error('تعذّر تحميل المكتبة ' + k + ' (تحقق من الإنترنت)')); document.head.appendChild(s); }); return g(); }
+const bytes = async u => new Uint8Array(await (await fetch(u)).arrayBuffer());
+function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+const safeName = s => String(s).replace(/[\\/:*?"<>|#&'()]/g, '').replace(/\s+/g, '_');
+// html -> PDF (each .pg element is one A4 page)
+async function htmlToPdf(html, filename) {
+  const h2c = await lib('html2canvas'), { jsPDF } = await lib('jspdf');
+  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0'; document.body.appendChild(fr);
+  await new Promise(ok => { fr.onload = ok; fr.srcdoc = html; });
+  try { await fr.contentDocument.fonts.ready; await Promise.all([...fr.contentDocument.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))); } catch (e) {}
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4' }); const pgs = [...fr.contentDocument.querySelectorAll('.pg')];
+  for (let i = 0; i < pgs.length; i++) { const c = await h2c(pgs[i], { scale: 2, backgroundColor: '#ffffff', useCORS: true, width: 794, height: 1123, windowWidth: 794 }); if (i) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 210, 297); }
+  fr.remove(); pdf.save(filename);
+}
+// ----- Latin names (for the Turkish invoice) -----
+const NAMES_LAT = {"ساجدة":"SAJDA","محمد":"MOHAMED","مسعود":"MASOUD","محمود":"MAHMOUD","اسيل":"ASEEL","بتول":"BATOOL","يزيد":"YAZEED","حمدي":"HAMDI","سالم":"SALEM","الماقوري":"ALMAQORI","اسلام":"ISLAM","نورا":"NORA","حازم":"HAZEM","علي":"ALI","ابوبكر":"ABUBAKER","الواداوي":"ALWADAWI","حمزة":"HAMZA","بشرى":"BUSHRA","حاتم":"HATEM","حسام":"HOSSAM","بثينة":"BUTHAINA","براء":"BARAA","سامي":"SAMI","احمد":"AHMED","ديهوم":"DEHOUM","صهيب":"SUHAIB","فراس":"FERAS","خولة":"KHAWLA","فتحي":"FATHI","عبدالحميد":"ABDULHAMID","خلود":"KHULOUD","الحارث":"ALHARITH","همام":"HAMMAM","اسماء":"ASMAA","مصعب":"MUSAB","ابوكر":"ABUBAKER","ابراهيم":"IBRAHIM","عون":"AWN","الياس":"ELIAS","روفان":"RUFAN","مودة":"MAWADDA","عبدالله":"ABDULLAH","مروة":"MARWA","مرعي":"MARAI","اروى":"ARWA","رحيل":"RAHEEL","عبدالعزيز":"ABDULAZIZ","مصطفى":"MUSTAFA","ارين":"AREEN","العريبي":"ALARIBI","عبدالقدوس":"ABDULQUDDUS","رمضان":"RAMADAN","قضيض":"QADIDH","سما":"SAMA","زكريا":"ZAKARIA","عبدالعاطي":"ABDULATI","العالم":"ALALEM","منية":"MUNIA","حسن":"HASAN","عبدالسلام":"ABDULSALAM","عطية":"ATIYA","اقدورة":"AQDOURA","عبدالمالك":"ABDULMALIK","هاجر":"HAJER","حمودة":"HAMODA","قليوان":"QALIWAN","خالدة":"KHALIDA","يحيى":"YAHYA","ياقوتة":"YAQOUTA","عبدالحكيم":"ABDULHAKIM","شماعة":"SHAMAA","وتين":"WATEEN","امحمد":"AMHAMED","الترهوني":"ALTARHOUNI","موسى":"MOUSA","المهدي":"ALMAHDI","ردينة":"RUDAINA","زمزم":"ZAMZAM","سفيان":"SUFYAN","اشرف":"ASHRAF","الهادي":"ALHADI","شعيب":"SHUAIB","ميسره":"MAYSARA","اسامة":"OSAMA","عبدالسيد":"ABDULSAYED","الفرجاني":"ALFARJANI","مهاب":"MUHAB","ميرال":"MERAL","هيا":"HAYA","معتز":"MOATAZ","فرج":"FARAJ","قرقوم":"QARQOUM","مريم":"MARYAM","اريس":"ARIS","فيصل":"FAISAL","الشاغوري":"ALSHAGHOURI","دومة":"DOUMA","وسيم":"WASEEM","نهى":"NUHA","خالد":"KHALED","غانم":"GHANEM","كوثر":"KAWTHAR","عبدالوهاب":"ABDULWAHAB","عبدالغني":"ABDULGHANI","فاطمة":"FATIMA","يوسف":"YOUSEF","اكرام":"IKRAM"};
+const AR2LAT = { 'ا': 'A', 'أ': 'A', 'إ': 'I', 'آ': 'A', 'ب': 'B', 'ت': 'T', 'ث': 'TH', 'ج': 'J', 'ح': 'H', 'خ': 'KH', 'د': 'D', 'ذ': 'TH', 'ر': 'R', 'ز': 'Z', 'س': 'S', 'ش': 'SH', 'ص': 'S', 'ض': 'D', 'ط': 'T', 'ظ': 'Z', 'ع': 'A', 'غ': 'GH', 'ف': 'F', 'ق': 'Q', 'ك': 'K', 'ل': 'L', 'م': 'M', 'ن': 'N', 'ه': 'H', 'و': 'O', 'ي': 'I', 'ى': 'A', 'ة': 'A', 'ئ': 'I', 'ؤ': 'O' };
+const latTok = w => NAMES_LAT[w] || (w.replace(/^ال/, 'AL') .split('').map(c => AR2LAT[c] ?? (/[A-Za-z]/.test(c) ? c : '')).join('') || w);
+const latName = s => String(s || '').trim().split(/\s+/).filter(Boolean).map(latTok).join(' ');
+const TO_LAT = { 'الهروج': 'AL-HAROUGE OIL OPERATIONS' };
+const trSuffix = n => { const v = (String(n).toUpperCase().match(/[AEIİOUÖÜ]/g) || ['A']).pop(); return "'" + (v === 'E' || v === 'İ' ? 'nin' : v === 'Ö' || v === 'Ü' ? 'nün' : 'nın'); };
+const gradeLat = g => { g = String(g || '').trim(); return /تمهيدي|روضة|الروضة/.test(g) ? 'Anasınıfı' : (g.replace(/[^\d]/g, '') || g); };
+// ===== Word (.docx) builders for invoices =====
+async function buildInvoiceDocx(o, img) {
+  const D = (typeof docx !== 'undefined') ? docx : globalThis.docx;
+  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, ShadingType, ImageRun, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType, VerticalAlign, Header } = D;
+  const tr = o.lang === 'tr', ar = !tr;
+  const FONT = ar ? 'Arial' : 'Calibri';
+  const money = n => (tr ? '$' + n : Number(n).toLocaleString('en-US') + '$');
+  const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+  const noB = { top: none, bottom: none, left: none, right: none };
+  const line = { style: BorderStyle.SINGLE, size: 6, color: '000000' };
+  const allB = { top: line, bottom: line, left: line, right: line };
+  const R = (text, p = {}) => new TextRun({ text, font: FONT, size: p.size || 28, bold: p.bold, color: p.color, rightToLeft: ar && !p.ltr, ...(p.extra || {}) });
+  const P = (kids, p = {}) => new Paragraph({ children: Array.isArray(kids) ? kids : [kids], bidirectional: ar && !p.ltr, alignment: p.align || (ar ? AlignmentType.START : AlignmentType.LEFT), spacing: { after: p.after ?? 100, before: p.before ?? 0, line: p.line || 300 }, indent: p.indent });
+  const cell = (kids, w, p = {}) => new TableCell({ children: kids, width: { size: w, type: WidthType.DXA }, borders: p.borders || allB, columnSpan: p.span, verticalAlign: VerticalAlign.CENTER, shading: p.fill ? { type: ShadingType.CLEAR, fill: p.fill, color: 'auto' } : undefined, margins: { top: 50, bottom: 50, left: 100, right: 100 } });
+  const C = (text, p = {}) => P(R(text, { size: p.size || 26, bold: p.bold, ltr: p.ltr }), { align: AlignmentType.CENTER, after: 0 });
+  const dd = o.date.split('-'), tot = o.kids.reduce((a, k) => a + k.price, 0);
+  const W = [4400, 2400, 3300], TW = 10100;
+
+  // header (reference + company title)
+  const dateS = tr ? `${dd[0]}/${dd[1]}/${dd[2]}` : `${dd[2]}/${dd[1]}/${dd[0]}`;
+  const hdrL = tr ? [P(R('NO : ' + o.ref, { size: 24 }), { align: AlignmentType.CENTER, after: 120, ltr: true }), P(R('TARİH : ' + dateS, { size: 24 }), { align: AlignmentType.CENTER, ltr: true })]
+    : [P([R('رقم الاشاري : ', { size: 24 }), R(o.ref, { size: 24, ltr: true })], { align: AlignmentType.CENTER, after: 160 }), P([R('التاريخ: ', { size: 24 }), R(dateS, { size: 24, ltr: true })], { align: AlignmentType.CENTER })];
+  const hdrR = tr ? [P(R('TULİB EĞİTİM VE DANIŞMANLIK HİZMETLERİ A.Ş', { size: 17, bold: true, color: 'F5A31A' }), { align: AlignmentType.CENTER })]
+    : [P(R('شركة توليب التعليمية', { size: 36, color: '2B3270' }), { align: AlignmentType.CENTER })];
+  const header = new Header({ children: [new Table({ width: { size: TW, type: WidthType.DXA }, columnWidths: [4000, 2300, 3800], borders: { ...noB, insideHorizontal: none, insideVertical: none }, rows: [new TableRow({ children: [cell(hdrL, 4000, { borders: noB }), cell([P(R(''))], 2300, { borders: noB }), cell(hdrR, 3800, { borders: noB })] })] })] });
+
+  const body = [];
+  if (tr) {
+    body.push(P(R('Sayın : ' + o.toLat, { size: 30, bold: true }), { align: AlignmentType.CENTER, after: 60 }));
+    body.push(P(R('Selamlar', { size: 28 })));
+    body.push(P([R('Sayın ', { size: 28 }), R(o.parentLat, { size: 28, bold: true }), R(o.suffix + ' çocuklarının eğitimine ilişkin faturayı size iletiyoruz.', { size: 28 })]));
+    body.push(P(R(o.cat === 'company' ? '2026-2027 akademik yılının ' + (o.sem === 'الثاني' ? 'ikinci' : 'birinci') + ' dönemi için ödenecek tutar.' : '2026-2027 akademik yılı için ödenecek tutar.', { size: 28 }), { after: 140 }));
+  } else {
+    body.push(P(R('السادة / ' + o.to, { size: 32 })));
+    body.push(P(R('بعد التحية..', { size: 28 })));
+    body.push(P(R(`نحيل اليكم فاتورة خاصة بالرسوم الدراسية ${o.kids.length > 1 ? 'لأبناء السيد' : 'لابن السيد'}/ ${o.parent}`, { size: 28 })));
+    body.push(P(R(o.cat === 'company' ? `للفصل الدراسي ${o.sem} من العام 2026/2027.` : 'للعام الدراسي 2026/2027.', { size: 28 }), { after: 140 }));
+  }
+  const head = tr ? ['Birinci dönemin öğrenim ücreti', 'Sınıf', 'Öğrenci adı'] : [o.cat === 'company' ? 'الرسوم الدراسية للفصل ' + o.sem : 'الرسوم الدراسية للعام الدراسي', 'المرحلة الدراسية', 'اسم الطالب'];
+  const rows = [];
+  if (tr) {
+    const hw = [3300, 1500, 5300];
+    rows.push(new TableRow({ children: ['Birinci dönemin öğrenim ücreti', 'Sınıf', 'Öğrenci adı'].map((h, i) => cell([C(o.cat === 'company' ? h : (i === 0 ? 'Yıllık öğrenim ücreti' : h), { bold: true, size: 22 })], hw[i], { fill: 'FFC000' })) }));
+    o.kids.forEach(k => rows.push(new TableRow({ children: [cell([C(money(k.price))], hw[0]), cell([C(k.gradeLat)], hw[1]), cell([C(k.nameLat)], hw[2])] })));
+    rows.push(new TableRow({ children: [cell([C(money(tot))], hw[0]), cell([C('Ödenecek tutarı')], hw[1] + hw[2], { span: 2, fill: 'A6A6A6' })] }));
+    body.push(new Table({ width: { size: TW, type: WidthType.DXA }, columnWidths: hw, rows }));
+  } else {
+    rows.push(new TableRow({ children: [cell([C('اسم الطالب', { bold: true })], W[0], { fill: 'FFC000' }), cell([C('المرحلة الدراسية', { bold: true })], W[1], { fill: 'FFC000' }), cell([C(head[0], { bold: true })], W[2], { fill: 'FFC000' })] }));
+    o.kids.forEach(k => rows.push(new TableRow({ children: [cell([C(k.name + ' ' + o.parent)], W[0]), cell([C(k.stage)], W[1]), cell([C(money(k.price))], W[2])] })));
+    rows.push(new TableRow({ children: [cell([C('المجموع')], W[0] + W[1], { span: 2, fill: 'A6A6A6' }), cell([C(money(tot))], W[2])] }));
+    body.push(new Table({ width: { size: TW, type: WidthType.DXA }, columnWidths: W, visuallyRightToLeft: true, rows }));
+  }
+  body.push(P(R(''), { after: 120 }));
+  const bankLines = tr ? ['A&T BANK – ARAB TURKISH BANK', 'ISTANBUL CENTRAL BRANCH', 'Branch Code: 9142', 'SWIFT Code: ATUBTRISXXX', 'Name : TULIB EĞİTİM VE DAN.HİZM.A.Ş.', 'IBAN (USD): TR 0500 0910 0000 0914 2100 5341', 'Customer No: 134969', 'Bank Address: Valikonağı Cad. No:10, Nişantaşı – Şişli / İstanbul']
+    : ['A&T BANK – ARAB TURKISH BANK', 'ISTANBUL CENTRAL BRANCH', 'Branch Code: 9142', 'SWIFT Code: ATUBTRISXXX', 'Name(اسم المستفيد): TULIB EĞİTİM VE DAN.HİZM.A.Ş.', 'IBAN (USD): TR 0500 0910 0000 0914 2100 5341', 'Customer No: 134969', 'Bank Address: Valikonağı Cad. No:10, Nişantaşı – Şişli / İstanbul'];
+  const bankBox = bankLines.map(t => new Paragraph({ children: [new TextRun({ text: t, font: 'Calibri', size: 22 })], alignment: AlignmentType.LEFT, bidirectional: false, spacing: { after: 20 } }));
+  if (tr) {
+    const stampRun = (o.stamp && img.stamp) ? [new Paragraph({ children: [new ImageRun({ data: img.stamp, transformation: { width: 150, height: 88 } })], alignment: AlignmentType.CENTER })] : [new Paragraph('')];
+    body.push(new Table({ width: { size: TW, type: WidthType.DXA }, columnWidths: [6600, 3500], borders: { ...noB, insideHorizontal: none, insideVertical: none }, rows: [new TableRow({ children: [cell(bankBox, 6600, {}), cell([P(R('Okulun yönetimi', { size: 26 }), { align: AlignmentType.CENTER }), ...stampRun], 3500, { borders: noB })] })] }));
+    body.push(P(R(''), { after: 200 }));
+    body.push(P(R('Saygılarımızla', { size: 28 }), { align: AlignmentType.CENTER }));
+  } else {
+    body.push(P(R('إدارة المدرسة /', { size: 28 })));
+    if (o.stamp && img.stamp) body.push(new Paragraph({ children: [new ImageRun({ data: img.stamp, transformation: { width: 150, height: 88 } })], alignment: AlignmentType.RIGHT, bidirectional: true }));
+    body.push(new Table({ width: { size: 8800, type: WidthType.DXA }, columnWidths: [8800], alignment: AlignmentType.CENTER, rows: [new TableRow({ children: [cell(bankBox, 8800, {})] })] }));
+    body.push(P(R(''), { after: 160 }));
+    body.push(P(R('شاكرين حسن تعاونكم', { size: 28 }), { align: AlignmentType.CENTER }));
+  }
+  // letterhead behind the text
+  const bg = new Paragraph({ children: [new ImageRun({ data: img.letterhead, transformation: { width: 794, height: 1104 }, floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: 0 }, verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: 19 * 9525 }, behindDocument: true, allowOverlap: true, wrap: { type: TextWrappingType.NONE } } })] });
+  const docu = new Document({ creator: 'Al-Faezoun', title: o.ref, sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 2750, bottom: 1500, left: 900, right: 900, header: 200, footer: 300 } } }, headers: { default: header }, children: [bg, ...body] }] });
+  return await Packer.toBlob(docu);
+}
+
+// ----- Turkish invoice page (preview / PDF) -----
+function invoiceTrHTML(o) {
+  const e = esc, O = location.origin, d = o.date.split('-'), dateS = `${d[0]}/${d[1]}/${d[2]}`, tot = o.kids.reduce((a, k) => a + k.price, 0);
+  const per = o.cat === 'company' ? '2026-2027 akademik yılının ' + (o.sem === 'الثاني' ? 'ikinci' : 'birinci') + ' dönemi için ödenecek tutar.' : '2026-2027 akademik yılı için ödenecek tutar.';
+  return `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><style>
+@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0}body{font-family:Calibri,"Segoe UI",Arial,sans-serif;color:#111}
+.pg{position:relative;width:210mm;height:297mm;background:#fff url(${O}/letterhead.jpg) 0 5mm/100% calc(100% - 5mm) no-repeat;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.co{position:absolute;right:5.5%;top:1.3%;font-size:9pt;font-weight:700;color:#f5a31a}
+.ref{position:absolute;left:6%;top:2.6%;width:30%;text-align:center;font-size:12pt;line-height:2.9}
+.body{position:absolute;right:11mm;left:11mm;top:49mm;font-size:14.5pt;line-height:1.7}.body p{margin:0 0 6px}
+table.t{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:13pt}.t th,.t td{border:1px solid #000;padding:4px 8px;text-align:center}.t th{background:#ffc000;font-size:11pt}.t td.tot{background:#a6a6a6}
+.row{display:flex;gap:16px;align-items:flex-start}.bank{border:1px solid #000;padding:8px 12px;width:64%;font-size:11pt;line-height:1.5}.adm{flex:1;text-align:center;font-size:13pt}.adm img{width:150px;display:block;margin:4px auto}
+</style></head><body><div class="pg">
+<div class="co">TULİB EĞİTİM VE DANIŞMANLIK HİZMETLERİ A.Ş</div>
+<div class="ref">NO : ${e(o.ref)}<br>TARİH : ${dateS}</div>
+<div class="body">
+<p style="text-align:center;font-weight:700;font-size:15pt">Sayın : ${e(o.toLat)}</p><p>Selamlar</p>
+<p>Sayın <b>${e(o.parentLat)}</b>${e(o.suffix)} çocuklarının eğitimine ilişkin faturayı size iletiyoruz.</p><p>${per}</p>
+<table class="t"><tr><th style="width:32%">${o.cat === 'company' ? 'Birinci dönemin öğrenim ücreti' : 'Yıllık öğrenim ücreti'}</th><th style="width:14%">Sınıf</th><th>Öğrenci adı</th></tr>
+${o.kids.map(k => `<tr><td>$${k.price}</td><td>${e(k.gradeLat)}</td><td>${e(k.nameLat)}</td></tr>`).join('')}
+<tr><td>$${tot}</td><td class="tot" colspan="2">Ödenecek tutarı</td></tr></table>
+<div class="row"><div class="bank">A&amp;T BANK – ARAB TURKISH BANK<br>ISTANBUL CENTRAL BRANCH<br>Branch Code: 9142<br>SWIFT Code: ATUBTRISXXX<br>Name : TULIB EĞİTİM VE DAN.HİZM.A.Ş.<br>IBAN (USD): TR 0500 0910 0000 0914 2100 5341<br>Customer No: 134969<br>Bank Address: Valikonağı Cad. No:10, Nişantaşı – Şişli / İstanbul</div>
+<div class="adm">Okulun yönetimi${o.stamp ? `<img src="${O}/stamp-tulib.png" alt="">` : ''}</div></div>
+<p style="text-align:center;margin-top:26px">Saygılarımızla</p></div></div></body></html>`;
+}
+const invHtml = o => (o.lang === 'tr' ? invoiceTrHTML(o) : invoiceHTML(o));
+// ----- kashf (company statement) -----
+function kashfData(cat, grp) {
+  const ss = D.students.filter(s => s.cat === cat && s.group === grp), fams = [], by = {};
+  ss.forEach(s => { const k = nrm(s.parent); if (!by[k]) { by[k] = []; fams.push(k); } by[k].push(s); });
+  const issuedBy = {}; Object.entries(ISSUED).forEach(([n, v]) => { issuedBy[nrm(v.parent)] = n; });
+  const rows = []; let n = 0;
+  fams.forEach(f => {
+    const w = by[f].map(s => String(s.invoice || '').match(/\d{3}/)).find(Boolean); const num = (window._kn || {})[f] || (w ? w[0] : issuedBy[f]);
+    by[f].forEach((s, i) => rows.push({ n: ++n, parent: i ? '' : f, name: s.name + ' ' + f, stage: gradeWords(s.grade), inv: i || !num ? '' : 'FMS-027-' + num, price: s.listPrice || 0 }));
+  });
+  return rows;
+}
+function kashfTitles(cat, grp, sem) {
+  const comp = cat === 'company';
+  return ['مدرسة الفائزون الحديثة', comp ? `العام الدراسي 2026/2027 — الفصل الدراسي ${sem}` : 'العام الدراسي 2026/2027 — للسنة كاملة', `كشف بأسماء الطلبة أبناء منتسبي ${comp ? 'شركة ' : ''}${grp}`];
+}
+function kashfHTML(cat, grp, sem) {
+  const rows = kashfData(cat, grp), T = kashfTitles(cat, grp, sem), tot = rows.reduce((a, r) => a + r.price, 0), PER = 33, pages = [];
+  for (let i = 0; i < rows.length; i += PER) pages.push(rows.slice(i, i + PER));
+  const e = esc, fm = n => '$ ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2 });
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0}body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#000}
+.pg{width:210mm;height:297mm;padding:10mm 10mm;overflow:hidden;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-after:always}
+table{width:100%;border-collapse:collapse;font-size:10.5pt}td,th{border:1px solid #444;padding:3px 5px;text-align:center;height:24px}
+.h1{background:#1f3864;color:#fff;font-weight:700;font-size:14pt}.h2{background:#2e75b6;color:#fff;font-weight:700;font-size:12pt}.h3{background:#1f3864;color:#fff;font-weight:700;font-size:12pt}
+th{background:#1f3864;color:#fff;font-weight:700}td{font-weight:600}td[dir=ltr]{white-space:nowrap}.tt{background:#1f3864;color:#fff;font-weight:700;font-size:12pt}.ta{background:#f8a018;font-weight:700;font-size:12pt}
+</style></head><body>${pages.map((pg, pi) => `<div class="pg"><table>${pi ? '' : `<tr><td class="h1" colspan="6">${e(T[0])}</td></tr><tr><td class="h2" colspan="6">${e(T[1])}</td></tr><tr><td class="h3" colspan="6">${e(T[2])}</td></tr>`}
+<tr><th style="width:5%">ت</th><th style="width:23%">اسم المنتسب</th><th style="width:26%">اسم الطالب</th><th style="width:16%">المرحلة الدراسية</th><th style="width:14%">رقم الفاتورة</th><th style="width:16%">المبلغ ($)</th></tr>
+${pg.map(r => `<tr><td>${r.n}</td><td>${e(r.parent)}</td><td>${e(r.name)}</td><td>${e(r.stage)}</td><td dir="ltr">${e(r.inv)}</td><td dir="ltr">${fm(r.price)}</td></tr>`).join('')}
+${pi === pages.length - 1 ? `<tr><td class="tt" colspan="5">الإجمالي العام</td><td class="ta" dir="ltr">${fm(tot)}</td></tr>` : ''}</table></div>`).join('')}</body></html>`;
+}
+async function kashfXlsx(cat, grp, sem) {
+  const X = await lib('ExcelJS'), rows = kashfData(cat, grp), T = kashfTitles(cat, grp, sem);
+  const wb = new X.Workbook(), ws = wb.addWorksheet('كشف ' + grp.slice(0, 20), { views: [{ rightToLeft: true }] });
+  [6, 28, 26, 20, 18, 14].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  const thin = { style: 'thin', color: { argb: 'FF000000' } }, bd = { top: thin, bottom: thin, left: thin, right: thin };
+  const fill = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: c } });
+  const white = { bold: true, color: { argb: 'FFFFFFFF' }, size: 12 }, ctr = { horizontal: 'center', vertical: 'middle', wrapText: true };
+  [['FF1F3864', 14], ['FF2E75B6', 12], ['FF1F3864', 12]].forEach(([c, sz], i) => { ws.mergeCells(i + 1, 1, i + 1, 6); const cl = ws.getCell(i + 1, 1); cl.value = T[i]; cl.fill = fill(c); cl.font = { ...white, size: sz }; cl.alignment = ctr; ws.getRow(i + 1).height = 22; });
+  ['ت', 'اسم المنتسب', 'اسم الطالب', 'المرحلة الدراسية', 'رقم الفاتورة', 'المبلغ ($)'].forEach((h, i) => { const c = ws.getCell(4, i + 1); c.value = h; c.fill = fill('FF1F3864'); c.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 }; c.alignment = ctr; c.border = bd; });
+  rows.forEach((r, i) => { const rr = 5 + i; [r.n, r.parent, r.name, r.stage, r.inv, r.price].forEach((v, j) => { const c = ws.getCell(rr, j + 1); c.value = v === '' ? null : v; c.font = { bold: true, size: 11 }; c.alignment = ctr; c.border = bd; if (j === 5) c.numFmt = '"$" #,##0.00'; }); });
+  const last = 4 + rows.length, tr_ = last + 1; ws.mergeCells(tr_, 1, tr_, 5);
+  const a = ws.getCell(tr_, 1); a.value = 'الإجمالي العام'; a.fill = fill('FF1F3864'); a.font = white; a.alignment = ctr; a.border = bd;
+  const b = ws.getCell(tr_, 6); b.value = { formula: `SUM(F5:F${last})`, result: rows.reduce((s, r) => s + r.price, 0) }; b.fill = fill('FFF8A018'); b.font = { bold: true, size: 12 }; b.alignment = ctr; b.border = bd; b.numFmt = '"$" #,##0.00';
+  return new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function setupInv() {
+  const cat = () => $('#ivCat').value, grpStudents = () => D.students.filter(s => s.cat === cat() && s.group === $('#ivGrp').value);
+  const isTr = () => $('#ivLang').value === 'tr';
+  const fillGroups = () => { const gs = [...new Set(D.students.filter(s => s.cat === cat()).map(s => s.group))]; $('#ivGrp').innerHTML = gs.map(g => `<option>${esc(g)}</option>`).join(''); $('#ivSem').disabled = cat() !== 'company'; fillFam(); };
+  const fillFam = () => {
+    const fams = [...new Set(grpStudents().map(s => nrm(s.parent)))].sort();
+    $('#ivFam').innerHTML = fams.map(f => `<option>${esc(f)}</option>`).join(''); $('#ivTo').value = $('#ivGrp').value; fillKids(); fillNums();
+  };
+  const fillKids = () => {
+    const ks = grpStudents().filter(s => nrm(s.parent) === $('#ivFam').value);
+    $('#ivKids').innerHTML = ks.map(s => `<div style="display:flex;gap:8px;align-items:center;padding:3px 0;flex-wrap:wrap"><input type="checkbox" checked data-sid="${s.id}"><span>${esc(s.name)} — ${esc(gradeWords(s.grade))} — ${s.listPrice ? fmt(s.listPrice) : '<b style="color:#b42318">لا يوجد سعر</b>'}${s.invoice ? ' <span class="mut">(فاتورة ' + esc(s.invoice) + ')</span>' : ''}</span><input type="text" dir="ltr" class="lat" data-lat="${s.id}" value="${esc(latName(s.name + ' ' + s.parent))}" style="display:${isTr() ? '' : 'none'};flex:1;min-width:220px"></div>`).join('');
+    $('#ivParLat').value = latName($('#ivFam').value); $('#ivToLat').value = TO_LAT[$('#ivGrp').value] || latName($('#ivGrp').value).toUpperCase();
+  };
+  const fillNums = () => {
+    const sr = seriesOf($('#ivGrp').value), used = usedNums(), inS = [...used].filter(n => sr && n >= sr * 100 && n < sr * 100 + 100).sort((a, b) => a - b);
+    const next = sr ? (inS.length ? inS[inS.length - 1] + 1 : sr * 100) : '';
+    $('#ivNum').innerHTML = (next ? `<option value="${next}">${next} — التالي المتاح</option>` : '') + inS.slice().reverse().map(n => `<option value="${n}">${n} — مستخدم${ISSUED[n] ? ' (' + esc(ISSUED[n].parent) + ')' : ''}</option>`).join('');
+    $('#ivInfo').textContent = sr ? `أرقام هذه السلسلة (${sr}xx) المستخدمة: ${inS.join('، ') || 'لا يوجد'}.` : 'هذه الجهة بلا سلسلة أرقام معروفة، اكتب الرقم يدوياً.';
+  };
+  $('#btnInv').onclick = () => { if (!D) { notice('حمّل البيانات أولاً.'); return; } $('#ivDate').value = new Date().toISOString().slice(0, 10); $('#ivNumC').value = ''; fillGroups(); $('#invDlg').showModal(); };
+  $('#ivCat').onchange = fillGroups; $('#ivGrp').onchange = fillFam; $('#ivFam').onchange = fillKids; $('#ivX').onclick = () => $('#invDlg').close();
+  $('#ivLang').onchange = () => { $('#ivLat').style.display = isTr() ? '' : 'none'; document.querySelectorAll('.lat').forEach(i => { i.style.display = isTr() ? '' : 'none'; }); $('#ivStamp').checked = isTr(); };
+  $('#ivGo').onclick = () => {
+    const sel = [...document.querySelectorAll('#ivKids input[data-sid]:checked')].map(i => D.students[+i.dataset.sid]);
+    const kids = sel.map(s => ({ name: s.name, grade: s.grade, stage: gradeWords(s.grade), price: s.listPrice || 0, gradeLat: gradeLat(s.grade), nameLat: (document.querySelector(`[data-lat="${s.id}"]`) || {}).value || latName(s.name + ' ' + s.parent) }));
+    if (!kids.length) { alert('اختر طالباً واحداً على الأقل.'); return; }
+    if (kids.some(k => !k.price) && !confirm('بعض الطلاب بلا سعر (الصف غير مفهوم). المتابعة؟')) return;
+    const num = ($('#ivNumC').value || $('#ivNum').value).trim(); if (!num) { alert('اختر الرقم الاشاري.'); return; }
+    const parentLat = $('#ivParLat').value.trim();
+    const o = { lang: $('#ivLang').value, stamp: $('#ivStamp').checked, cat: cat(), sem: $('#ivSem').value, parent: $('#ivFam').value, to: $('#ivTo').value, date: $('#ivDate').value, ref: 'FMS-027-' + num, kids, toLat: $('#ivToLat').value.trim(), parentLat, suffix: trSuffix(parentLat) };
+    window._iv = { o, num, grp: $('#ivGrp').value };
+    $('#ivFrame').srcdoc = invHtml(o); $('#invDlg').close(); $('#ivView').showModal();
+  };
+  $('#ivClose').onclick = () => $('#ivView').close();
+  const record = async () => { const { o, num, grp } = window._iv; if (/^\d+$/.test(num) && !VIEWER && !(num in ISSUED)) { ISSUED[num] = { parent: o.parent, group: grp, sem: o.cat === 'company' ? o.sem : 'سنوي', date: o.date, total: o.kids.reduce((a, k) => a + k.price, 0), students: o.kids.map(k => k.name) }; try { await setDoc(doc(db, 'snapshot', 'invissued'), JSON.parse(JSON.stringify(ISSUED))); notice('سُجّل الرقم ' + num + ' كمستخدم.', 'ok'); } catch (e) { notice('لم يُسجَّل الرقم: ' + esc(e.message), 'err'); } } };
+  const fname = ext => { const { o } = window._iv; return `${o.ref}_${o.lang === 'tr' ? safeName(o.parentLat) + '_TURKISH' : safeName(o.parent)}.${ext}`; };
+  const busy = async (btn, fn) => { const t0 = btn.textContent; btn.disabled = true; btn.textContent = '… جارٍ التجهيز'; try { await fn(); } catch (e) { notice('تعذّر إنشاء الملف: ' + esc(e.message || e), 'err'); } finally { btn.disabled = false; btn.textContent = t0; } };
+  $('#ivPrint').onclick = async () => { const w = $('#ivFrame').contentWindow; w.focus(); w.print(); record(); };
+  $('#ivPdf').onclick = e => busy(e.target, async () => { await htmlToPdf(invHtml(window._iv.o), fname('pdf')); record(); });
+  $('#ivWord').onclick = e => busy(e.target, async () => { await lib('docx'); const { o } = window._iv; const img = { letterhead: await bytes('letterhead.jpg'), stamp: o.stamp ? await bytes('stamp-tulib.png') : null }; saveBlob(await buildInvoiceDocx(o, img), fname('docx')); record(); });
+  // kashf
+  const kRender = () => { const k = window._k; $('#kFrame').srcdoc = kashfHTML(k.cat, k.grp, k.sem); };
+  $('#ivKashf').onclick = () => {
+    window._k = { cat: cat(), grp: $('#ivGrp').value, sem: $('#ivSem').value }; const ss = grpStudents(); if (!ss.length) return;
+    const issuedBy = {}; Object.entries(ISSUED).forEach(([n, v]) => { issuedBy[nrm(v.parent)] = n; });
+    const fams = [...new Set(ss.map(s => nrm(s.parent)))]; window._kn = {};
+    fams.forEach(f => { const w = ss.filter(s => nrm(s.parent) === f).map(s => String(s.invoice || '').match(/\d{3}/)).find(Boolean); window._kn[f] = w ? w[0] : (issuedBy[f] || ''); });
+    $('#kNums').innerHTML = '<b>أرقام الفواتير (عدّل ما يلزم):</b><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin-top:6px">' + fams.map((f, i) => `<label style="display:flex;gap:6px;align-items:center"><input type="text" dir="ltr" inputmode="numeric" maxlength="3" data-kf="${i}" value="${window._kn[f]}" style="width:60px"><span>${esc(f)}</span></label>`).join('') + '</div>';
+    $('#kNums').oninput = e => { const i = e.target.dataset.kf; if (i == null) return; window._kn[fams[i]] = e.target.value.replace(/\D/g, ''); clearTimeout(window._kt); window._kt = setTimeout(kRender, 300); };
+    kRender(); $('#invDlg').close(); $('#kView').showModal();
+  };
+  $('#kClose').onclick = () => $('#kView').close();
+  const kname = ext => `كشف_طلاب_${window._k.cat === 'company' ? 'شركة_' : ''}${safeName(window._k.grp)}_2026-2027.${ext}`;
+  $('#kXls').onclick = e => busy(e.target, async () => { const k = window._k; saveBlob(await kashfXlsx(k.cat, k.grp, k.sem), kname('xlsx')); });
+  $('#kPdf').onclick = e => busy(e.target, async () => { const k = window._k; await htmlToPdf(kashfHTML(k.cat, k.grp, k.sem), kname('pdf')); });
 }
 
 // ---------- upload fallback (read-only) ----------
@@ -372,11 +671,11 @@ async function loadLive(interactive) {
   finally { $('#btnLive').disabled = false; }
 }
 $('#btnLive').onclick = () => loadLive(true);
-function start() { const h = location.hash.slice(1); if (h === 'sal' || h === 'sd') { mode = h; document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === h)); } renderTitle(); loadSD(); loadSnapshot().then(ok => { if (VIEWER) { if (!ok) notice('لا توجد بيانات محفوظة بعد. اطلب من المدير تحديث الصفحة مرة واحدة.'); else notice(''); } else if (configured()) loadLive(false); else if (!ok) notice('لا توجد نسخة محفوظة بعد. اضغط «⬆ رفع ملف» واختر ملف Excel مرة واحدة، وسيبقى محفوظاً.'); }); }
+function start() { const h = location.hash.slice(1); if (h === 'sal' || h === 'sd') { mode = h; document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === h)); } renderTitle(); setupInv(); loadIssued(); loadSD(); loadS2(); loadSnapshot().then(ok => { if (VIEWER) { if (!ok) notice('لا توجد بيانات محفوظة بعد. اطلب من المدير تحديث الصفحة مرة واحدة.'); else notice(''); } else if (configured()) loadLive(false); else if (!ok) notice('لا توجد نسخة محفوظة بعد. اضغط «⬆ رفع ملف» واختر ملف Excel مرة واحدة، وسيبقى محفوظاً.'); }); }
 
 // ---------- writing back to Excel ----------
 const canWrite = which => live && !!SRC[which === 'sal' ? 'sal' : 'main'];
-const editable = s => canWrite('main') && s.cells && (s.cat === 'private' || s.cells.fee);
+const editable = s => canWrite('main') && s.cells && s.cells.name;
 const addr = (ws, ref) => `/drives/${ws.src.driveId}/items/${ws.src.itemId}/workbook/worksheets('${encodeURIComponent(ws.sheet.replace(/'/g, "''"))}')/range(address='${ref}')`;
 const same = (a, b) => { const x = a == null ? '' : a, y = b == null ? '' : b; if ((typeof x === 'string' && x !== '' && isNaN(+x)) || (typeof y === 'string' && y !== '' && isNaN(+y))) return String(x).trim() === String(y).trim(); return (x === '' ? 0 : +x) === (y === '' ? 0 : +y); };
 // changes: [{which:'main'|'sal', sheet, ref, old, val, label}]
@@ -404,11 +703,11 @@ $('#btnUndo').onclick = async () => {
 
 function openEdit(title, fields, which) {
   $('#dlgT').textContent = title;
-  $('#dlgB').innerHTML = fields.map((f, i) => `<label>${esc(f.label)} <span class="mut">(الحالي: ${f.old ?? 'فارغ'})</span></label><input type="number" step="any" data-i="${i}" value="${f.old ?? ''}">`).join('');
+  $('#dlgB').innerHTML = fields.map((f, i) => `<label>${esc(f.label)} <span class="mut">(الحالي: ${f.old ?? 'فارغ'})</span></label><input type="${f.t === 'text' ? 'text' : 'number'}" ${f.t === 'text' ? '' : 'step="any"'} data-i="${i}" value="${esc(String(f.old ?? ''))}">`).join('');
   $('#dlg').showModal();
   $('#dlgX').onclick = () => $('#dlg').close();
   $('#dlgOk').onclick = async () => {
-    const changes = fields.map((f, i) => { const v = $('#dlgB').querySelector(`[data-i="${i}"]`).value; return { ...f, which, val: v === '' ? null : +v, old: f.old ?? null }; }).filter(c => !same(c.val, c.old));
+    const changes = fields.map((f, i) => { const v = $('#dlgB').querySelector(`[data-i="${i}"]`).value; return { ...f, which, val: v === '' ? null : (f.t === 'text' ? (f.numish && /^\d+$/.test(v.trim()) ? +v.trim() : v.trim()) : +v), old: f.old ?? null }; }).filter(c => !same(c.val, c.old));
     if (!changes.length) { $('#dlg').close(); return; }
     if (!confirm('سيتم تعديل ملف Excel مباشرة:\n' + changes.map(c => `${c.label}: ${c.old ?? 'فارغ'} → ${c.val ?? 'فارغ'}`).join('\n') + '\n\nمتابعة؟')) return;
     $('#dlgOk').disabled = true;
@@ -419,10 +718,24 @@ function openEdit(title, fields, which) {
 }
 function editStudent(s) {
   if (!editable(s)) { if (!live) notice('التعديل متاح فقط عند الاتصال بـ OneDrive.'); return; }
-  const F = [];
-  if (s.cells.fee) F.push({ label: 'الرسوم', sheet: s.sheet, ref: s.cells.fee + s.row, old: s.fee });
-  (s.cells.pays || []).forEach((col, i) => F.push({ label: 'دفعة ' + (i + 1), sheet: s.sheet, ref: col + s.row, old: s.payments[i] || null }));
+  const c = s.cells, F = [], T = (label, col, old, numish) => { if (col) F.push({ label, sheet: s.sheet, ref: col + s.row, old: old === '' ? null : old, t: 'text', numish }); };
+  T('رقم الملف', c.file, s.fileNo, true); T('اسم الطالب', c.name, s.name); T('اسم ولي الأمر', c.parent, s.parent); T('الصف', c.grade, s.grade, true);
+  if (s.cat !== 'private') T('الجهة (اسم الشركة)', c.group, s.group === '—' ? '' : s.group);
+  T('هاتف ولي الأمر', c.phone, s.phone, true);
+  if (s.cat === 'private' && c.fee) F.push({ label: 'الرسوم', sheet: s.sheet, ref: c.fee + s.row, old: s.fee });
+  if (s.cat === 'private') (c.pays || []).forEach((col, i) => F.push({ label: 'دفعة ' + (i + 1), sheet: s.sheet, ref: col + s.row, old: s.payments[i] || null }));
   openEdit('تعديل: ' + s.name, F, 'main');
+}
+// ---------- add a student (appends a row in the Excel sheet) ----------
+function openAdd(cat) {
+  const list = D.students.filter(x => x.cat === cat); if (!list.length) { notice('لا يوجد طلاب في هذا النوع لأعرف مكان الإضافة.'); return; }
+  const ref = list[0], c = ref.cells, row = Math.max(...list.map(x => x.row)) + 1;
+  const F = [], T = (label, col, numish) => { if (col) F.push({ label, sheet: ref.sheet, ref: col + row, old: null, t: 'text', numish }); };
+  T('رقم الملف', c.file, true); T('اسم الطالب', c.name); T('اسم ولي الأمر', c.parent); T('الصف', c.grade, true);
+  if (cat !== 'private') T('الجهة (اسم الشركة)', c.group);
+  T('هاتف ولي الأمر', c.phone, true);
+  if (cat === 'private' && c.fee) F.push({ label: 'الرسوم', sheet: ref.sheet, ref: c.fee + row, old: null });
+  openEdit('➕ طالب جديد (' + ({ private: 'خاص', company: 'شركات', attache: 'ملحقية' })[cat] + ') — سطر ' + row, F, 'main');
 }
 function editSalary(x) {
   if (!canWrite('sal')) { notice('التعديل متاح فقط عند الاتصال بـ OneDrive.'); return; }
@@ -475,7 +788,25 @@ function vOverview() {
   <h2 style="margin-top:18px">التحصيل الشهري (من سجل الدفعات)</h2>
   <div class="mbars">${L.byMonth.map(m => `<div><i style="height:${Math.max(4, m.total / maxM * 100)}px"></i>${m.month.slice(2)}<br><b>${fmt(m.total)}</b></div>`).join('') || '<span class="mut">لا توجد تواريخ مفهومة</span>'}</div>
   ${L.undated ? `<div class="mut" style="font-size:12px">${L.undated} دفعة بدون تاريخ مفهوم غير محسوبة في الأشهر.</div>` : ''}
-  <div class="grid2" style="margin-top:14px"><div>${grp('طلاب الشركات (' + t.company.count + ')', t.company, 'للفصل الواحد')}</div><div>${grp('طلاب الملحقية (' + t.attache.count + ')', t.attache, 'للسنة كاملة')}</div></div>`;
+  <div class="grid2" style="margin-top:14px"><div>${grp('طلاب الشركات — الفصل الأول (' + t.company.count + ')', t.company, 'للفصل الواحد')}</div><div>${sem2('company', 'طلاب الشركات — الفصل الثاني', t.company)}</div></div>
+  <div class="grid2" style="margin-top:14px"><div>${grp('طلاب الملحقية (' + t.attache.count + ')', t.attache, 'للسنة كاملة')}</div><div>${sem2('attache', 'طلاب الملحقية — الفصل الثاني', t.attache)}</div></div>`;
+  bindSem2();
+}
+// ---------- second semester tables (typed by hand, saved in Firestore) ----------
+let S2 = { company: {}, attache: {} };
+async function loadS2() { try { const x = await getDoc(doc(db, 'snapshot', 'sem2')); if (x.exists()) { S2 = { company: {}, attache: {}, ...x.data() }; if (D && tab === 'overview' && !document.activeElement?.dataset?.k) renderView(); } } catch (e) { console.warn(e); } }
+const s2tot = k => { let c = 0, s = 0, a = 0; Object.values(S2[k] || {}).forEach(r => { c += +r.count || 0; s += +r.support || 0; a += +r.total || 0; }); return { c, s, a }; };
+function sem2(k, title, G) {
+  const ro = VIEWER ? 'disabled' : '', T = s2tot(k);
+  const inp = (g, f) => `<input type="number" step="any" inputmode="decimal" ${ro} data-k="${k}" data-g="${esc(g)}" data-f="${f}" value="${(S2[k][g] || {})[f] ?? ''}" style="width:92px;padding:4px 6px">`;
+  return `<h3>${title}</h3><table><tr><th>الجهة</th><th class="n">الطلاب</th><th class="n">رسالة دعم</th><th class="n">الإجمالي</th></tr>${G.groups.map(g => `<tr><td>${esc(g.name)}</td><td class="n">${inp(g.name, 'count')}</td><td class="n">${inp(g.name, 'support')}</td><td class="n">${inp(g.name, 'total')}</td></tr>`).join('')}<tr><td><b>المجموع</b></td><td class="n"><b id="s2c-${k}">${T.c || '—'}</b></td><td class="n"><b id="s2s-${k}">${T.s || '—'}</b></td><td class="n"><b id="s2a-${k}">${T.a ? fmt(T.a) : '—'}</b></td></tr></table>${VIEWER ? '' : '<p class="mut" style="font-size:12px">اكتب الأرقام مباشرة، وتُحفظ تلقائياً.</p>'}`;
+}
+function bindSem2() {
+  document.querySelectorAll('input[data-k]').forEach(el => el.onchange = async () => {
+    const k = el.dataset.k, g = el.dataset.g, f = el.dataset.f; S2[k][g] = S2[k][g] || {}; S2[k][g][f] = el.value === '' ? null : +el.value;
+    const T = s2tot(k); $('#s2c-' + k).textContent = T.c || '—'; $('#s2s-' + k).textContent = T.s || '—'; $('#s2a-' + k).textContent = T.a ? fmt(T.a) : '—';
+    try { await setDoc(doc(db, 'snapshot', 'sem2'), JSON.parse(JSON.stringify(S2))); } catch (e) { notice('لم يُحفظ: ' + esc(e.message), 'err'); }
+  });
 }
 
 function vStudents() {
@@ -487,19 +818,21 @@ function vStudents() {
     <select id="fg"><option value="all">كل الجهات</option>${groups.map(g => `<option>${esc(g)}</option>`).join('')}</select>
     <select id="fs"><option value="all">كل الحالات</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
   </div>
+  ${VIEWER ? '' : '<div class="row"><button class="payb" data-add="private">➕ طالب خاص</button><button class="payb" data-add="company">➕ طالب شركة</button><button class="payb" data-add="attache">➕ طالب ملحقية</button></div>'}
   <div id="cnt" class="mut" style="margin-bottom:6px"></div>
-  <div class="scroll"><table><thead><tr><th>الاسم</th><th>النوع / الجهة</th><th>الصف</th><th class="n">الرسوم</th><th class="n">المدفوع</th><th class="n">المتبقي</th><th>الحالة</th><th>الفاتورة</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  <div class="scroll"><table><thead><tr><th>الاسم (رقم الملف)</th><th>النوع / الجهة</th><th>الصف</th><th class="n">الرسوم</th><th class="n">المدفوع</th><th class="n">المتبقي</th><th>الحالة</th><th>الفاتورة</th></tr></thead><tbody id="tb"></tbody></table></div>`;
   $('#fc').value = filters.cat; $('#fg').value = filters.group; $('#fs').value = filters.status;
   const draw = () => {
     const q = filters.q.trim();
     const rows = D.students.filter(s => (filters.cat === 'all' || s.cat === filters.cat) && (filters.group === 'all' || s.group === filters.group) && (filters.status === 'all' || s.status === filters.status) && (!q || (s.name + ' ' + s.parent + ' ' + s.phone).includes(q)));
     $('#cnt').textContent = rows.length + ' طالب';
-    $('#tb').innerHTML = rows.slice(0, 400).map(s => `<tr data-sid="${s.id}" class="${editable(s) ? 'ed' : ''}"><td>${esc(s.name)}<div class="mut" style="font-size:12px">${esc(s.parent)}</div></td><td>${s.cat === 'private' ? 'خاص' : (s.cat === 'company' ? 'شركة: ' : 'ملحقية: ') + esc(s.group)}</td><td>${esc(s.grade)}</td><td class="n">${s.fee != null ? fmt(s.fee) : (s.listPrice ? '<span class="mut">' + fmt(s.listPrice) + (s.cat === 'attache' ? ' سنوي' : ' فصل') + '</span>' : '—')}</td><td class="n">${s.cat === 'private' || s.fee != null ? fmt(s.paid) : '—'}</td><td class="n">${s.remaining != null ? fmt(Math.max(s.remaining, 0)) : '—'}</td><td><span class="pill ${s.status}">${STATUS[s.status]}</span></td><td>${s.cat === 'private' ? (VIEWER ? '' : `<button class="payb" data-pay="${s.id}">💵 دفعة جديدة</button>`) : (s.invoice ? esc(s.invoice) : '<b style="color:#b42318">⚠ لا توجد فاتورة / بيانات ناقصة</b>')}</td></tr>`).join('');
+    $('#tb').innerHTML = rows.slice(0, 400).map(s => `<tr data-sid="${s.id}" class="${editable(s) ? 'ed' : ''}"><td>${s.fileNo ? `<span class="fno">${esc(s.fileNo)}</span> ` : '<span class="fno" style="opacity:.35">—</span> '}${esc(s.name)}<div class="mut" style="font-size:12px">${esc(s.parent)}</div></td><td>${s.cat === 'private' ? 'خاص' : (s.cat === 'company' ? 'شركة: ' : 'ملحقية: ') + esc(s.group)}</td><td>${esc(s.grade)}</td><td class="n">${s.fee != null ? fmt(s.fee) : (s.listPrice ? '<span class="mut">' + fmt(s.listPrice) + (s.cat === 'attache' ? ' سنوي' : ' فصل') + '</span>' : '—')}</td><td class="n">${s.cat === 'private' || s.fee != null ? fmt(s.paid) : '—'}</td><td class="n">${s.remaining != null ? fmt(Math.max(s.remaining, 0)) : '—'}</td><td><span class="pill ${s.status}">${STATUS[s.status]}</span></td><td>${s.cat === 'private' ? (VIEWER ? '' : `<button class="payb" data-pay="${s.id}">💵 دفعة جديدة</button>`) : (s.invoice ? esc(s.invoice) : '<b style="color:#b42318">⚠ لا توجد فاتورة / بيانات ناقصة</b>')}</td></tr>`).join('');
   };
   $('#q').oninput = e => { filters.q = e.target.value; draw(); };
   $('#fc').onchange = e => { filters.cat = e.target.value; draw(); };
   $('#fg').onchange = e => { filters.group = e.target.value; draw(); };
   $('#fs').onchange = e => { filters.status = e.target.value; draw(); };
+  $('#view').querySelectorAll('[data-add]').forEach(b => b.onclick = () => canWrite('main') ? openAdd(b.dataset.add) : notice('الإضافة متاحة فقط عند الاتصال بـ OneDrive.'));
   $('#tb').onclick = e => { const b = e.target.closest('[data-pay]'); if (b) { openPay(D.students[+b.dataset.pay]); return; } const tr = e.target.closest('tr[data-sid]'); if (tr) editStudent(D.students[+tr.dataset.sid]); };
   draw();
 }
