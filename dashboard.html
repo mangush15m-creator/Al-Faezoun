@@ -47,7 +47,7 @@ input,select{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-rad
 .hide{display:none!important}.mut{color:var(--mut)}
 #gate{max-width:420px;margin:80px auto;text-align:center}
 .chk li{margin:4px 0}.tag{font-size:12px;border-radius:6px;padding:1px 7px;background:#eef3f1}.tag.warn{background:#fdebd0}
-.mbars{display:flex;align-items:flex-end;gap:8px;height:130px;padding-top:8px}.mbars div{flex:1;text-align:center;font-size:11px}.mbars div i{display:block;background:var(--g2);border-radius:5px 5px 0 0;margin:0 auto 3px;width:70%}
+.mbars{display:flex;align-items:flex-end;gap:8px;min-height:130px;padding-top:8px}.mbars div{flex:1;text-align:center;font-size:11px}.mbars div i{display:block;background:var(--g2);border-radius:5px 5px 0 0;margin:0 auto 3px;width:70%}
 dialog{border:0;border-radius:14px;padding:18px;max-width:420px;width:92%;box-shadow:0 10px 40px rgba(0,0,0,.3);direction:rtl}
 dialog::backdrop{background:rgba(0,0,0,.45)}dialog h3{margin:0 0 12px;font-size:16px;color:var(--g)}
 dialog label{display:block;margin:8px 0 3px;font-size:13px;color:var(--mut)}dialog input{width:100%}
@@ -94,7 +94,8 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
    <button id="btnCsv">⬇ تنزيل CSV</button>
    <button id="btnPrint">🖨 طباعة / PDF</button>
    <button id="btnUndo" class="hide">↩ تراجع</button>
-   <button id="btnInv">🧾 إنشاء فاتورة</button>
+   <button id="btnRcpt">💵 إنشاء إيصال</button>
+   <button id="btnInv" class="hide">🧾 إنشاء فاتورة</button>
   </div>
   <main>
    <div class="printhead"><h1 id="phTitle"></h1><p id="phDate"></p></div>
@@ -111,6 +112,8 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
 
 <dialog id="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="btns"><button id="dlgX">إلغاء</button><button class="ok" id="dlgOk">حفظ في Excel</button></div></dialog>
 
+<dialog id="rpDlg"><h3>💵 إنشاء إيصال</h3><label>ولي الأمر</label><select id="rpPar"></select><label>الطالب</label><select id="rpKid"></select><div id="rpInfo" class="msg" style="font-size:13px"></div><div class="btns"><button id="rpX">إلغاء</button><button class="ok" id="rpGo">متابعة ←</button></div></dialog>
+<dialog id="dbDlg"><h3 id="dbT"></h3><div id="dbInfo" class="msg" style="font-size:13px"></div><label>مبلغ السداد الآن ($)</label><input type="number" step="any" id="dbAmt" placeholder="مثال: 500"><label>التاريخ</label><input type="date" id="dbDate"><div class="btns" style="flex-wrap:wrap"><button id="dbX">إغلاق</button><button id="dbDel" style="color:#b42318">🗑 حذف الدين</button><button id="dbEdit">✎ تعديل البيانات</button><button class="ok" id="dbPay">تسجيل السداد</button></div></dialog>
 <dialog id="payDlg"><h3 id="payT"></h3><div id="payInfo" class="msg" style="font-size:13px"></div>
 <label>المبلغ المدفوع الآن ($)<input id="payAmt" type="number" step="any" inputmode="decimal"></label>
 <label>طريقة الدفع<select id="payMeth"><option>نقد</option><option>حوالة</option><option>بطاقة</option></select></label>
@@ -671,7 +674,7 @@ async function loadLive(interactive) {
   finally { $('#btnLive').disabled = false; }
 }
 $('#btnLive').onclick = () => loadLive(true);
-function start() { const h = location.hash.slice(1); if (h === 'sal' || h === 'sd') { mode = h; document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === h)); } renderTitle(); setupInv(); loadIssued(); loadSD(); loadS2(); loadSnapshot().then(ok => { if (VIEWER) { if (!ok) notice('لا توجد بيانات محفوظة بعد. اطلب من المدير تحديث الصفحة مرة واحدة.'); else notice(''); } else if (configured()) loadLive(false); else if (!ok) notice('لا توجد نسخة محفوظة بعد. اضغط «⬆ رفع ملف» واختر ملف Excel مرة واحدة، وسيبقى محفوظاً.'); }); }
+function start() { const h = location.hash.slice(1); if (h === 'sal' || h === 'sd') { mode = h; document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === h)); } renderTitle(); setupInv(); setupRcpt(); loadIssued(); loadSD(); loadS2(); if (location.hash === '#inv') { const w = setInterval(() => { if (D) { clearInterval(w); history.replaceState(null, '', location.pathname); $('#btnInv').click(); } }, 400); setTimeout(() => clearInterval(w), 30000); } loadSnapshot().then(ok => { if (VIEWER) { if (!ok) notice('لا توجد بيانات محفوظة بعد. اطلب من المدير تحديث الصفحة مرة واحدة.'); else notice(''); } else if (configured()) loadLive(false); else if (!ok) notice('لا توجد نسخة محفوظة بعد. اضغط «⬆ رفع ملف» واختر ملف Excel مرة واحدة، وسيبقى محفوظاً.'); }); }
 
 // ---------- writing back to Excel ----------
 const canWrite = which => live && !!SRC[which === 'sal' ? 'sal' : 'main'];
@@ -750,7 +753,50 @@ function editSchoolDebt(x) {
   if (!canWrite('main')) { notice('التعديل متاح فقط عند الاتصال بـ OneDrive.'); return; }
   openEdit('تعديل دين: ' + x.who, [{ label: 'المبلغ', sheet: x.sheet, ref: x.cells.amount + x.row, old: x.amount }, { label: 'المدفوع', sheet: x.sheet, ref: x.cells.paid + x.row, old: x.paid || null }], 'main');
 }
-$('#view').addEventListener('click', e => { const tr = e.target.closest('tr[data-kind=sd]'); if (tr) editSD(D.schoolDebts.rows[+tr.dataset.rid]); });
+$('#view').addEventListener('click', e => { const tr = e.target.closest('tr[data-kind=sd]'); if (tr) editSD(D.schoolDebts.rows[+tr.dataset.rid]); const tb = e.target.closest('tr[data-kind=db]'); if (tb) openDebt(D.debts[+tb.dataset.rid]); });
+
+
+// ---------- receipt picker (from the top bar) ----------
+function setupRcpt() {
+  const priv = () => D.students.filter(s => s.cat === 'private');
+  const fillKid = () => { const ks = priv().filter(s => nrm(s.parent) === $('#rpPar').value); $('#rpKid').innerHTML = ks.map((s, i) => `<option value="${s.row}">${esc(s.name)} — ${esc(s.grade)}</option>`).join(''); info(); };
+  const info = () => { const ks = priv().filter(s => nrm(s.parent) === $('#rpPar').value), tot = ks.reduce((a, x) => a + (x.fee || 0), 0), pd = ks.reduce((a, x) => a + x.paid, 0); $('#rpInfo').innerHTML = `عدد الأبناء: <b>${ks.length}</b> · المجموع الكلي: <b>${fmt(tot)}</b> · المدفوع: <b>${fmt(pd)}</b> · المتبقي: <b>${fmt(Math.max(tot - pd, 0))}</b>`; };
+  $('#btnRcpt').onclick = () => {
+    if (!D) { notice('حمّل البيانات أولاً.'); return; }
+    const pars = [...new Set(priv().map(s => nrm(s.parent)))].sort((a, b) => a.localeCompare(b, 'ar'));
+    $('#rpPar').innerHTML = pars.map(p => `<option>${esc(p)}</option>`).join(''); fillKid(); $('#rpDlg').showModal();
+  };
+  $('#rpPar').onchange = fillKid; $('#rpX').onclick = () => $('#rpDlg').close();
+  $('#rpGo').onclick = () => { const s = priv().find(x => String(x.row) === $('#rpKid').value && nrm(x.parent) === $('#rpPar').value); if (!s) return; $('#rpDlg').close(); openPay(s); };
+}
+// ---------- previous debts: pay / edit / delete (written to Excel) ----------
+function openDebt(d) {
+  if (!canWrite('main')) { notice('التعديل متاح فقط عند الاتصال بـ OneDrive.'); return; }
+  $('#dbT').textContent = 'دين: ' + d.name;
+  $('#dbInfo').innerHTML = `السنة: <b>${esc(d.year)}</b> · النوع: ${esc(d.type) || '—'}<br>الإجمالي الحالي: <b>${fmt(d.total)}</b>${d.paid ? ' · المدفوع سابقاً: <b>' + fmt(d.paid) + '</b>' : ''}`;
+  $('#dbAmt').value = d.total > 0 ? d.total : ''; $('#dbDate').value = new Date().toISOString().slice(0, 10); $('#dbDlg').showModal();
+  $('#dbX').onclick = () => $('#dbDlg').close();
+  const run = async (ch, msg, ok) => { if (!confirm(msg + '\n\nمتابعة؟')) return; $('#dbDlg').close(); try { await writeCells(ch); notice(ok, 'ok'); } catch (e) { notice('لم يُحفظ: ' + esc(e.message), 'err'); } };
+  $('#dbPay').onclick = () => {
+    const amt = +$('#dbAmt').value; if (!(amt > 0)) { alert('اكتب مبلغ السداد.'); return; }
+    const c = d.cells, S = d.sheet, ch = [], dd = $('#dbDate').value.split('-'), ds = `${dd[2]}\\${dd[1]}\\${dd[0]}`;
+    const W = (label, col, old, val) => { if (col) ch.push({ which: 'main', sheet: S, ref: col + d.row, old: old ?? null, val, label }); };
+    W('المدفوع', c.paid, d.raw.paid, (d.raw.paid || 0) + amt);
+    if (d.given != null) W('إجمالي الدين', c.total, d.given, Math.max(d.given - amt, 0));
+    if (c.date) W('التاريخ', c.date, null, ds);
+    run(ch, `سداد ${fmt(amt)} من دين «${d.name}»\nالمدفوع: ${d.raw.paid || 0} → ${(d.raw.paid || 0) + amt}` + (d.given != null ? `\nالإجمالي: ${d.given} → ${Math.max(d.given - amt, 0)}` : ''), 'تم تسجيل السداد في Excel ✓');
+  };
+  $('#dbEdit').onclick = () => { $('#dbDlg').close(); const c = d.cells, S = d.sheet, F = [];
+    const T = (label, col, old, txt) => { if (col) F.push({ label, sheet: S, ref: col + d.row, old: old === '' ? null : old, ...(txt ? { t: 'text' } : {}) }); };
+    T('اسم المدين', c.name, d.name, true); T('رسوم دراسية', c.fees, d.raw.fees); T('سنين قديمة', c.old, d.raw.old); T('مواصلات', c.transport, d.raw.transport);
+    T('المدفوع', c.paid, d.raw.paid); T('إجمالي الدين', c.total, d.raw.total); T('نوع الدين', c.type, d.type, true); T('ملاحظات', c.notes, d.notes, true);
+    openEdit('تعديل دين: ' + d.name, F, 'main'); };
+  $('#dbDel').onclick = () => { const c = d.cells, S = d.sheet, ch = [];
+    [['اسم المدين', c.name, d.name], ['رسوم دراسية', c.fees, d.raw.fees], ['سنين قديمة', c.old, d.raw.old], ['مواصلات', c.transport, d.raw.transport], ['المدفوع', c.paid, d.raw.paid], ['إجمالي الدين', c.total, d.raw.total], ['نوع الدين', c.type, d.type], ['حالة التحقق', c.verify, d.verify], ['ملاحظات', c.notes, d.notes], ['تاريخ آخر تواصل', c.last, d.lastContact]]
+      .forEach(([label, col, old]) => { if (col && old !== '' && old != null) ch.push({ which: 'main', sheet: S, ref: col + d.row, old, val: null, label: 'حذف ' + label }); });
+    if (!ch.length) { $('#dbDlg').close(); return; }
+    run(ch, `سيُمسح سطر الدين «${d.name}» (${fmt(d.total)}) من ورقة الديون السابقة في Excel.\nيمكنك التراجع بزر «↩ تراجع».`, 'تم حذف الدين ✓'); };
+}
 
 // ---------- rendering ----------
 function kpi(label, value, sub, cls = '') { return `<div class="kpi ${cls}"><small>${label}</small><b>${value}</b>${sub ? `<em>${sub}</em>` : ''}</div>`; }
@@ -776,7 +822,7 @@ function renderView() { if (!D) return; ({ s_over: vSalOver, s_list: vSalList, d
 
 function vOverview() {
   const t = D.totals, P = t.private, L = t.log;
-  const maxM = Math.max(1, ...L.byMonth.map(x => x.total));
+  const maxM = Math.max(1, ...P.byMonth.map(x => x.total));
   const grp = (title, G, per) => `<h3>${title}</h3><table><tr><th>الجهة</th><th class="n">الطلاب</th><th class="n">رسالة دعم</th><th class="n">الإجمالي (${per})</th></tr>${G.groups.map(g => `<tr><td>${esc(g.name)}</td><td class="n">${g.count}</td><td class="n">${g.support || '—'}</td><td class="n"><b>${fmt(g.list)}</b></td></tr>`).join('')}<tr><td><b>المجموع</b></td><td class="n"><b>${G.count}</b></td><td></td><td class="n"><b>${fmt(G.list)}</b></td></tr></table>`;
   $('#view').innerHTML = `
   <h2>الطلاب الخاص (دفع الأهل)</h2>
@@ -785,9 +831,9 @@ function vOverview() {
   </div>
   <div class="bar" style="margin:12px 0 4px"><i style="width:${pct(P.rate)}"></i></div>
   <div class="mut" style="font-size:13px">المحصَّل ${fmt(P.paidOnFeeRows)} من ${fmt(P.fees)} (${pct(P.rate)})</div>
-  <h2 style="margin-top:18px">التحصيل الشهري (من سجل الدفعات)</h2>
-  <div class="mbars">${L.byMonth.map(m => `<div><i style="height:${Math.max(4, m.total / maxM * 100)}px"></i>${m.month.slice(2)}<br><b>${fmt(m.total)}</b></div>`).join('') || '<span class="mut">لا توجد تواريخ مفهومة</span>'}</div>
-  ${L.undated ? `<div class="mut" style="font-size:12px">${L.undated} دفعة بدون تاريخ مفهوم غير محسوبة في الأشهر.</div>` : ''}
+  <h2 style="margin-top:18px">التحصيل الشهري (من ورقة «بيانات الطلاب الخاص»)</h2>
+  <div class="mbars">${P.byMonth.map(m => `<div title="نقد ${fmt(m.cash)} · حوالة ${fmt(m.bank)}${m.other ? ' · أخرى ' + fmt(m.other)  : ''}"><i style="height:${Math.max(4, m.total / maxM * 100)}px"></i>${m.month.slice(2)}<br><b>${fmt(m.total)}</b><br><span class="mut" style="font-size:10px">نقد ${fmt(m.cash)}<br>حوالة ${fmt(m.bank)}</span></div>`).join('') || '<span class="mut">لا توجد تواريخ مفهومة</span>'}</div>
+  ${P.undatedN ? `<div class="mut" style="font-size:12px">${P.undatedN} دفعة (${fmt(P.undatedAmt)}) بدون تاريخ مفهوم في خانة «طريقة الدفع - التاريخ» غير محسوبة في الأشهر.</div>` : ''}
   <div class="grid2" style="margin-top:14px"><div>${grp('طلاب الشركات — الفصل الأول (' + t.company.count + ')', t.company, 'للفصل الواحد')}</div><div>${sem2('company', 'طلاب الشركات — الفصل الثاني', t.company)}</div></div>
   <div class="grid2" style="margin-top:14px"><div>${grp('طلاب الملحقية (' + t.attache.count + ')', t.attache, 'للسنة كاملة')}</div><div>${sem2('attache', 'طلاب الملحقية — الفصل الثاني', t.attache)}</div></div>`;
   bindSem2();
@@ -848,7 +894,7 @@ function vDebts() {
   $('#view').innerHTML = `
   <div class="grid">${t.byYear.map(y => kpi('سنة ' + y.year, fmt(y.total), y.count + ' مدين')).join('')}</div>
   <h3>حسب نوع الدين</h3><table>${t.byType.map(x => `<tr><td>${esc(x.type)}</td><td class="n">${x.count}</td><td class="n">${fmt(x.total)}</td></tr>`).join('')}</table>
-  <h3>القائمة</h3><div class="scroll"><table><tr><th>المدين</th><th>السنة</th><th>النوع</th><th class="n">الرسوم</th><th class="n">مواصلات</th><th class="n">الإجمالي</th><th>ملاحظات</th></tr>${D.debts.map(d => `<tr><td>${esc(d.name)}</td><td>${esc(d.year)}</td><td>${esc(d.type)}</td><td class="n">${d.fees != null ? fmt(d.fees) : '—'}</td><td class="n">${d.transport != null ? fmt(d.transport) : '—'}</td><td class="n"><b>${fmt(d.total)}</b>${d.mismatch ? ' ⚠' : ''}</td><td>${esc(d.notes)}</td></tr>`).join('')}</table></div>`;
+  <h3>القائمة <span class="mut" style="font-size:12px;font-weight:400">— اضغط على أي مدين لتسجيل السداد أو التعديل أو الحذف</span></h3><div class="scroll"><table><tr><th>المدين</th><th>السنة</th><th>النوع</th><th class="n">الرسوم</th><th class="n">مواصلات</th><th class="n">الإجمالي</th><th>ملاحظات</th></tr>${D.debts.map((d, i) => `<tr data-kind="db" data-rid="${i}" style="cursor:pointer"><td>${esc(d.name)}</td><td>${esc(d.year)}</td><td>${esc(d.type)}</td><td class="n">${d.fees != null ? fmt(d.fees) : '—'}</td><td class="n">${d.transport != null ? fmt(d.transport) : '—'}</td><td class="n"><b>${fmt(d.total)}</b>${d.mismatch ? ' ⚠' : ''}</td><td>${esc(d.notes)}</td></tr>`).join('')}</table></div>`;
 }
 
 function vPayments() {

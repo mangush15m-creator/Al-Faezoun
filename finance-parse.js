@@ -181,6 +181,9 @@ function parseDebts(XLSX, wb) {
       total: given ?? (big ? 0 : computed), computed, hasComponents: f != null || o != null || t != null,
       type: text(cell(row, I.type)), verify: text(cell(row, I.verify)), notes: text(cell(row, I.notes)),
       lastContact: text(cell(row, I.last)),
+      given, sheet: name,
+      cells: { name: L(I.name), fees: L(I.fees), old: L(I.old), transport: L(I.transport), paid: L(I.paid), date: L(I.date), total: L(I.total), type: L(I.type), verify: L(I.verify), notes: L(I.notes), last: L(I.last) },
+      raw: { fees: f, old: o, transport: t, paid: p, total: given },
       mismatch: given != null && (f != null || o != null || t != null) && Math.abs(given - computed) > 0.5,
       outlier: (t || 0) > 100000 || (f || 0) > 100000 || (given || 0) > 100000,
     });
@@ -329,6 +332,18 @@ export function parseWorkbook(XLSX, wb) {
     status: { paid: 0, partial: 0, unpaid: 0, nofee: 0 },
   };
   priv.rows.forEach(s => P.status[s.status]++);
+  // monthly collection: taken from the payment amounts + the date written in «طريقة الدفع - التاريخ» of the private-students sheet
+  { const mm = new Map(); P.undatedAmt = 0; P.undatedN = 0;
+    priv.rows.forEach(s => s.payments.forEach((amt, i) => {
+      if (!(amt > 0)) return;
+      const raw = s.methodsRaw[i] || '', d = parseDate(raw) || (i === 0 ? s.reg : null);
+      if (!d) { P.undatedAmt += amt; P.undatedN++; return; }
+      const k = ym(d), m = mm.get(k) || { month: k, total: 0, cash: 0, bank: 0, other: 0, n: 0 };
+      m.total += amt; m.n++;
+      if (/حوال|havale|bank|بنك/i.test(raw)) m.bank += amt; else if (/نقد|cash|nakit/i.test(raw)) m.cash += amt; else m.other += amt;
+      mm.set(k, m);
+    }));
+    P.byMonth = [...mm.values()].sort((a, b) => a.month < b.month ? -1 : 1); }
   P.rate = P.fees ? Math.min(P.paidOnFeeRows / P.fees, 1) : 0;
 
   const groupBy = (rows) => {
