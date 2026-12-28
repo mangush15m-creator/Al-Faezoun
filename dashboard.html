@@ -162,7 +162,7 @@ import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/fi
 import { getFirestore, doc, getDoc, setDoc, getDocs, addDoc, deleteDoc, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { MS } from "./ms-config.js";
-import { parseWorkbook, parseAllSalaries } from "./finance-parse.js";
+import { parseWorkbook, parseAllSalaries } from "./finance-parse.js?v=29";
 
 const $ = s => document.querySelector(s);
 const fmt = n => n == null ? '—' : '$' + Math.round(n).toLocaleString('en');
@@ -822,7 +822,7 @@ function renderView() { if (!D) return; ({ s_over: vSalOver, s_list: vSalList, d
 
 function vOverview() {
   const t = D.totals, P = t.private, L = t.log;
-  const maxM = Math.max(1, ...P.byMonth.map(x => x.total));
+  const maxM = Math.max(1, ...(P.byMonth || []).map(x => x.total));
   const grp = (title, G, per) => `<h3>${title}</h3><table><tr><th>الجهة</th><th class="n">الطلاب</th><th class="n">رسالة دعم</th><th class="n">الإجمالي (${per})</th></tr>${G.groups.map(g => `<tr><td>${esc(g.name)}</td><td class="n">${g.count}</td><td class="n">${g.support || '—'}</td><td class="n"><b>${fmt(g.list)}</b></td></tr>`).join('')}<tr><td><b>المجموع</b></td><td class="n"><b>${G.count}</b></td><td></td><td class="n"><b>${fmt(G.list)}</b></td></tr></table>`;
   $('#view').innerHTML = `
   <h2>الطلاب الخاص (دفع الأهل)</h2>
@@ -832,7 +832,7 @@ function vOverview() {
   <div class="bar" style="margin:12px 0 4px"><i style="width:${pct(P.rate)}"></i></div>
   <div class="mut" style="font-size:13px">المحصَّل ${fmt(P.paidOnFeeRows)} من ${fmt(P.fees)} (${pct(P.rate)})</div>
   <h2 style="margin-top:18px">التحصيل الشهري (من ورقة «بيانات الطلاب الخاص»)</h2>
-  <div class="mbars">${P.byMonth.map(m => `<div title="نقد ${fmt(m.cash)} · حوالة ${fmt(m.bank)}${m.other ? ' · أخرى ' + fmt(m.other)  : ''}"><i style="height:${Math.max(4, m.total / maxM * 100)}px"></i>${m.month.slice(2)}<br><b>${fmt(m.total)}</b><br><span class="mut" style="font-size:10px">نقد ${fmt(m.cash)}<br>حوالة ${fmt(m.bank)}</span></div>`).join('') || '<span class="mut">لا توجد تواريخ مفهومة</span>'}</div>
+  <div class="mbars">${(P.byMonth || []).map(m => `<div title="نقد ${fmt(m.cash)} · حوالة ${fmt(m.bank)}${m.other ? ' · أخرى ' + fmt(m.other)  : ''}"><i style="height:${Math.max(4, m.total / maxM * 100)}px"></i>${m.month.slice(2)}<br><b>${fmt(m.total)}</b><br><span class="mut" style="font-size:10px">نقد ${fmt(m.cash)}<br>حوالة ${fmt(m.bank)}</span></div>`).join('') || '<span class="mut">لا توجد تواريخ مفهومة</span>'}</div>
   ${P.undatedN ? `<div class="mut" style="font-size:12px">${P.undatedN} دفعة (${fmt(P.undatedAmt)}) بدون تاريخ مفهوم في خانة «طريقة الدفع - التاريخ» غير محسوبة في الأشهر.</div>` : ''}
   <div class="grid2" style="margin-top:14px"><div>${grp('طلاب الشركات — الفصل الأول (' + t.company.count + ')', t.company, 'للفصل الواحد')}</div><div>${sem2('company', 'طلاب الشركات — الفصل الثاني', t.company)}</div></div>
   <div class="grid2" style="margin-top:14px"><div>${grp('طلاب الملحقية (' + t.attache.count + ')', t.attache, 'للسنة كاملة')}</div><div>${sem2('attache', 'طلاب الملحقية — الفصل الثاني', t.attache)}</div></div>`;
