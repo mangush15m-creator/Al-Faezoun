@@ -79,6 +79,7 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
    <button data-m="fin" class="on">💰 المالية والطلاب</button>
    <button data-m="sal">👥 الرواتب</button>
    <button data-m="sd">🏦 ديون المدرسة</button>
+   <button data-m="req">📋 الطلبات</button>
   </div>
   <a href="invoices.html">🧾 أرشيف الفواتير</a>
   <div class="sp"></div>
@@ -149,6 +150,22 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
 <p class="mut" style="font-size:12px;margin:4px 0">اختر موعد كل قسط ومبلغه. تُحفظ في الموقع فقط ولا يتغير ملف Excel.</p>
 <div id="fpRows" style="display:grid;gap:6px"></div>
 <div class="btns" style="flex-wrap:wrap"><button id="fpX">إلغاء</button><button id="fpClr" style="color:#b42318">مسح المواعيد</button><button class="ok" id="fpSave">حفظ المواعيد</button></div></dialog>
+<dialog id="cpDlg"><h3 id="cpT"></h3><div id="cpInfo" class="msg" style="font-size:13px"></div>
+<p class="mut" style="font-size:12px;margin:4px 0">اكتب موعد ومبلغ كل دفعة تنوي سدادها لهذه الجهة. تُحفظ في الموقع فقط.</p>
+<div id="cpRows" style="display:grid;gap:6px"></div>
+<div class="btns" style="flex-wrap:wrap"><button id="cpX">إلغاء</button><button id="cpAddRow">➕ دفعة أخرى</button><button class="ok" id="cpSave">حفظ الخطة</button></div></dialog>
+<dialog id="rmDlg"><h3 id="rmT"></h3><div id="rmInfo" class="msg" style="font-size:13px"></div>
+<label>نص الرسالة (يمكنك تعديله)<textarea id="rmText" rows="7" style="width:100%;font:inherit;padding:8px"></textarea></label>
+<label>رقم الهاتف (تأكد منه قبل الإرسال)<input id="rmPhone" type="text" dir="ltr"></label>
+<p class="mut" style="font-size:12px">الأزرار تفتح واتساب أو الرسائل والنص جاهز، وأنت من يضغط إرسال.</p>
+<div class="btns" style="flex-wrap:wrap"><button id="rmX">إغلاق</button><button id="rmCopy">📋 نسخ النص</button><button id="rmSms">✉ رسالة SMS</button><button class="ok" id="rmWa">واتساب</button></div></dialog>
+<dialog id="rqDlg"><h3 id="rqT"></h3>
+<label>من طلب؟ (ولي أمر، الوالد، جهة...)<input id="rqWho" type="text"></label>
+<label>ماذا طلب؟ (فاتورة، وثيقة طالب...)<input id="rqWhat" type="text"></label>
+<label>لمن؟ (اسم الطالب أو الجهة)<input id="rqFor" type="text"></label>
+<label>المطلوب قبل<input id="rqDue" type="date"></label>
+<label>ملاحظات<input id="rqNotes" type="text"></label>
+<div class="btns" style="flex-wrap:wrap"><button id="rqDel" class="hide" style="color:#b42318">🗑 حذف</button><button id="rqX">إلغاء</button><button id="rqDone">✓ تم</button><button class="ok" id="rqOk">حفظ</button></div></dialog>
 <dialog id="sdDlg"><h3 id="sdT"></h3><div id="sdB" style="display:grid;gap:8px">
 <label>الجهة الدائنة (مثلاً: المالك، شركة الكهرباء)<input id="sdWho" type="text"></label>
 <label>النوع (إيجار، رواتب، مورّد...)<input id="sdType" type="text" list="sdTypes"><datalist id="sdTypes"><option>إيجار<option>رواتب<option>مورّد<option>فواتير<option>ضرائب<option>قرض</datalist></label>
@@ -197,9 +214,10 @@ let SRC = { main: null, sal: null }; // {driveId,itemId,name}
 let undoStack = [];
 const TL = n => n == null ? '—' : '₺' + Math.round(n).toLocaleString('en');
 const TABS_SAL = [['s_over', 'نظرة عامة'], ['s_list', 'قائمة الموظفين']];
-const TABS_SD = [['d_over', 'نظرة عامة'], ['d_list', 'قائمة الديون']];
+const TABS_SD = [['d_over', 'نظرة عامة'], ['d_list', 'قائمة الديون'], ['d_plan', 'خطة السداد'], ['d_cash', 'توقع السيولة (13 أسبوع)']];
+const TABS_REQ = [['r_open', 'المفتوحة'], ['r_done', 'المنجزة']];
 const TABS_FIN = [['overview', 'نظرة عامة'], ['students', 'الطلاب'], ['families', 'العائلات'], ['groups', 'الشركات والملحقية'], ['debts', 'الديون السابقة'], ['payments', 'آخر الدفعات'], ['checks', 'ملاحظات على البيانات']];
-const MODE_TITLE = { fin: 'المالية والطلاب', sal: 'الرواتب', sd: 'ديون المدرسة' };
+const MODE_TITLE = { fin: 'المالية والطلاب', sal: 'الرواتب', sd: 'ديون المدرسة', req: 'الطلبات' };
 
 function notice(html, cls = '') { $('#notice').innerHTML = html ? `<div class="msg ${cls}">${html}</div>` : ''; }
 function setData(d, label) {
@@ -268,7 +286,7 @@ function editSD(x) {
   $('#sdOk').onclick = async () => {
     const rec = { who: $('#sdWho').value.trim(), type: $('#sdType').value.trim() || '—', amount: +$('#sdAmt').value, paid: +$('#sdPaid').value || 0, cur: $('#sdCur').value, due: $('#sdDue').value || '', notes: $('#sdNotes').value.trim() };
     if (!rec.who || !(rec.amount > 0)) { alert('اكتب اسم الجهة والمبلغ.'); return; }
-    try { if (isNew) await addDoc(collection(db, 'schooldebts'), rec); else await setDoc(doc(db, 'schooldebts', x.id), rec); $('#sdDlg').close(); await loadSD(); notice('تم الحفظ ✓', 'ok'); }
+    try { if (isNew) await addDoc(collection(db, 'schooldebts'), rec); else await setDoc(doc(db, 'schooldebts', x.id), rec, { merge: true }); $('#sdDlg').close(); await loadSD(); notice('تم الحفظ ✓', 'ok'); }
     catch (e) { alert('لم يُحفظ: ' + (e.code || e.message) + '\nتأكد أنك نشرت قواعد Firestore الجديدة.'); }
   };
   $('#sdDel').onclick = async () => { if (!confirm('حذف هذا الدين نهائياً؟')) return; try { await deleteDoc(doc(db, 'schooldebts', x.id)); $('#sdDlg').close(); await loadSD(); } catch (e) { alert('لم يُحذف: ' + (e.code || e.message)); } };
@@ -722,7 +740,7 @@ async function loadLive(interactive) {
   finally { $('#btnLive').disabled = false; }
 }
 $('#btnLive').onclick = () => loadLive(true);
-function start() { const h = location.hash.slice(1); if (h === 'sal' || h === 'sd') { mode = h; document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === h)); } renderTitle(); setupInv(); setupRcpt(); loadIssued(); loadPlans(); loadSD(); loadS2(); if (location.hash === '#inv') { const w = setInterval(() => { if (D) { clearInterval(w); history.replaceState(null, '', location.pathname); $('#btnInv').click(); } }, 400); setTimeout(() => clearInterval(w), 30000); } loadSnapshot().then(ok => { if (VIEWER) { if (!ok) notice('لا توجد بيانات محفوظة بعد. اطلب من المدير تحديث الصفحة مرة واحدة.'); else notice(''); } else if (configured()) loadLive(false); else if (!ok) notice('لا توجد نسخة محفوظة بعد. اضغط «⬆ رفع ملف» واختر ملف Excel مرة واحدة، وسيبقى محفوظاً.'); }); }
+function start() { const h = location.hash.slice(1); if (h === 'sal' || h === 'sd' || h === 'req') { mode = h; document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === h)); } renderTitle(); setupInv(); setupRcpt(); loadIssued(); loadPlans(); loadSD(); loadReq(); loadCash(); loadS2(); if (location.hash === '#inv') { const w = setInterval(() => { if (D) { clearInterval(w); history.replaceState(null, '', location.pathname); $('#btnInv').click(); } }, 400); setTimeout(() => clearInterval(w), 30000); } loadSnapshot().then(ok => { if (VIEWER) { if (!ok) notice('لا توجد بيانات محفوظة بعد. اطلب من المدير تحديث الصفحة مرة واحدة.'); else notice(''); } else if (configured()) loadLive(false); else if (!ok) notice('لا توجد نسخة محفوظة بعد. اضغط «⬆ رفع ملف» واختر ملف Excel مرة واحدة، وسيبقى محفوظاً.'); }); }
 
 // ---------- writing back to Excel ----------
 const canWrite = which => live && !!SRC[which === 'sal' ? 'sal' : 'main'];
@@ -851,6 +869,7 @@ function kpi(label, value, sub, cls = '') { return `<div class="kpi ${cls}"><sma
 function renderKpis() {
   if (mode === 'sal') return salKpis();
   if (mode === 'sd') return sdKpis();
+  if (mode === 'req') return reqKpis();
   const t = D.totals, P = t.private;
   $('#kpis').innerHTML =
     kpi('إجمالي الطلاب', t.students, `خاص ${P.count} · شركات ${t.company.count} · ملحقية ${t.attache.count}`) +
@@ -861,12 +880,12 @@ function renderKpis() {
     kpi('إجمالي السنة لكل الطلاب', fmt(P.fees + t.company.list + t.attache.list), `خاص ${fmt(P.fees)} + شركات (الفصل الأول) ${fmt(t.company.list)} + ملحقية ${fmt(t.attache.list)}`);
 }
 function renderTabs() {
-  const TABS = mode === 'sal' ? TABS_SAL : mode === 'sd' ? TABS_SD : TABS_FIN;
+  const TABS = mode === 'sal' ? TABS_SAL : mode === 'sd' ? TABS_SD : mode === 'req' ? TABS_REQ : TABS_FIN;
   if (!TABS.some(x => x[0] === tab)) tab = TABS[0][0];
   $('#tabs').innerHTML = TABS.map(([k, v]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${v}${k === 'checks' && D.checks.length ? ' (' + D.checks.length + ')' : ''}</button>`).join('');
   $('#tabs').onclick = e => { const k = e.target.dataset.k; if (k) { tab = k; renderTabs(); renderView(); } };
 }
-function renderView() { if (!D) return; ({ s_over: vSalOver, s_list: vSalList, d_over: vSdOver, d_list: vSdList, overview: vOverview, students: vStudents, families: vFamilies, groups: vGroups, debts: vDebts, payments: vPayments, checks: vChecks })[tab](); }
+function renderView() { if (!D) return; ({ s_over: vSalOver, s_list: vSalList, d_over: vSdOver, d_list: vSdList, d_plan: vSdPlan, d_cash: vCash, r_open: vReqOpen, r_done: vReqDone, overview: vOverview, students: vStudents, families: vFamilies, groups: vGroups, debts: vDebts, payments: vPayments, checks: vChecks })[tab](); }
 
 function vOverview() {
   const t = D.totals, P = t.private, L = t.log;
@@ -1007,13 +1026,177 @@ function vFamilies() {
     const okSt = f => famF.status === 'all' || (famF.status === 'late' ? f.plan && f.plan.late > 0 : famF.status === 'noplan' ? !f.plan && f.rem > 0 : f.status === famF.status);
     const rows = F.filter(f => okSt(f) && (!q || (f.parent + ' ' + f.kids.map(x => x.name).join(' ') + ' ' + [...f.phones].join(' ')).includes(q)));
     $('#fcnt').textContent = rows.length + ' عائلة · ' + rows.reduce((a, f) => a + f.kids.length, 0) + ' طالب';
-    $('#ftb').innerHTML = rows.map(f => `<tr><td>${esc(f.parent || '—')}${f.phones.size ? `<div class="mut" style="font-size:12px" dir="ltr">${esc([...f.phones].join(' · '))}</div>` : ''}</td><td>${f.kids.map(x => `${esc(x.name)} <span class="mut">(${esc(x.grade)})</span>`).join('<br>')}</td><td class="n">${f.kids.length}</td><td class="n">${fmt(f.fee)}${f.noFeeKids ? `<div class="mut" style="font-size:12px">${f.noFeeKids} بدون رسوم</div>` : ''}</td><td class="n">${fmt(f.paid)}</td><td class="n"><b>${fmt(f.rem)}</b></td><td><span class="pill ${f.status}">${STATUS[f.status]}</span></td><td>${!f.plan ? '<span class="mut">—</span>' : f.plan.next ? `القسط ${f.plan.next.n}${f.plan.next.due ? ' · ' + esc(f.plan.next.due.split('-').reverse().join('/')) : ''}` : '<span class="pill paid">كل الأقساط مدفوعة</span>'}</td><td class="n">${f.plan && f.plan.late > 0 ? `<b style="color:#b42318">${fmt(f.plan.late)}</b><div class="mut" style="font-size:12px">حتى القسط ${f.plan.lateN}</div>` : '—'}</td><td>${VIEWER ? '' : `<button class="payb" data-plan="${esc(f.key)}">📅 المواعيد</button>`}</td></tr>`).join('');
+    $('#ftb').innerHTML = rows.map(f => `<tr><td>${esc(f.parent || '—')}${f.phones.size ? `<div class="mut" style="font-size:12px" dir="ltr">${esc([...f.phones].join(' · '))}</div>` : ''}</td><td>${f.kids.map(x => `${esc(x.name)} <span class="mut">(${esc(x.grade)})</span>`).join('<br>')}</td><td class="n">${f.kids.length}</td><td class="n">${fmt(f.fee)}${f.noFeeKids ? `<div class="mut" style="font-size:12px">${f.noFeeKids} بدون رسوم</div>` : ''}</td><td class="n">${fmt(f.paid)}</td><td class="n"><b>${fmt(f.rem)}</b></td><td><span class="pill ${f.status}">${STATUS[f.status]}</span></td><td>${!f.plan ? '<span class="mut">—</span>' : f.plan.next ? `القسط ${f.plan.next.n}${f.plan.next.due ? ' · ' + esc(f.plan.next.due.split('-').reverse().join('/')) : ''}` : '<span class="pill paid">كل الأقساط مدفوعة</span>'}</td><td class="n">${f.plan && f.plan.late > 0 ? `<b style="color:#b42318">${fmt(f.plan.late)}</b><div class="mut" style="font-size:12px">حتى القسط ${f.plan.lateN}</div>` : '—'}</td><td>${VIEWER ? '' : `<button class="payb" data-plan="${esc(f.key)}">📅 المواعيد</button>`}${f.plan && f.plan.late > 0 ? ` <button class="payb" data-remind="${esc(f.key)}">📱 تذكير</button>` : ''}</td></tr>`).join('');
   };
-  $('#ftb').onclick = e => { const b = e.target.closest('[data-plan]'); if (b) { const f = F.find(x => x.key === b.dataset.plan); if (f) openPlan(f); } };
+  $('#ftb').onclick = e => { const b = e.target.closest('[data-plan]'); if (b) { const f = F.find(x => x.key === b.dataset.plan); if (f) openPlan(f); return; } const r = e.target.closest('[data-remind]'); if (r) { const f = F.find(x => x.key === r.dataset.remind); if (f) openRemind(f); } };
   $('#fq').oninput = e => { famF.q = e.target.value; draw(); };
   $('#fst').onchange = e => { famF.status = e.target.value; draw(); };
   draw();
 }
+// ---------- recorded by: receipts issued on the site (Firestore snapshot/rcpt-N), newest first ----------
+async function loadRcpts(n = 60) {
+  const c = await getDoc(doc(db, 'snapshot', 'rcptcounter')); const last = c.exists() ? c.data().last || 0 : 0;
+  const nums = []; for (let i = last; i > 1000 && nums.length < n; i--) nums.push(i);
+  const docs = await Promise.all(nums.map(i => getDoc(doc(db, 'snapshot', 'rcpt-' + i)).catch(() => null)));
+  return docs.filter(d => d && d.exists()).map(d => d.data());
+}
+async function showRcpts() {
+  const box = $('#rcList'); if (!box) return;
+  box.innerHTML = '<p class="mut">جارٍ تحميل إيصالات الموقع…</p>';
+  let R = []; try { R = await loadRcpts(); } catch (e) { box.innerHTML = '<p class="mut">تعذّر تحميل إيصالات الموقع.</p>'; return; }
+  if (!$('#rcList')) return;
+  if (!R.length) { box.innerHTML = '<h2>إيصالات الموقع</h2><p class="mut">لم يُصدر أي إيصال من الموقع بعد. أول إيصال سيحمل الرقم 1001.</p>'; return; }
+  const who = e => !e ? '—' : (auth.currentUser && e === auth.currentUser.email ? 'أنت (' + e + ')' : e);
+  box.innerHTML = `<h2>إيصالات الموقع (${R.length})</h2><div class="scroll" style="max-height:340px"><table><tr><th class="n">رقم الإيصال</th><th>التاريخ</th><th>الطالب</th><th>ولي الأمر</th><th class="n">المبلغ</th><th>الطريقة</th><th>القسط</th><th>العام</th><th>في Excel</th><th>سجّلها</th></tr>${R.map(r => `<tr><td class="n"><b>${r.no}</b></td><td>${esc(r.date)}</td><td>${esc(r.student)}</td><td>${esc(r.parent)}</td><td class="n">${fmt(r.amount)}</td><td>${esc(r.method)}</td><td>${r.installment ? 'القسط ' + r.installment : '—'}</td><td>${esc(r.year)}</td><td>${r.savedToExcel ? '✓' : '—'}</td><td dir="auto">${esc(who(r.by))}</td></tr>`).join('')}</table></div><p class="mut" style="font-size:12px">«سجّلها» يظهر للإيصالات التي صدرت من الموقع فقط، لأن الدفعات المكتوبة مباشرة في Excel لا تحمل اسم من كتبها.</p>`;
+}
+
+// ---------- late reminders: a ready text for each late family, sent by the user himself ----------
+function waNumber(p) {
+  let d = String(p || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith('05')) d = '90' + d.slice(1);   // Turkish mobile 05xx -> 905xx
+  else if (d.length === 10 && d.startsWith('5')) d = '90' + d;            // 5xx without 0
+  return d;
+}
+function remindText(f) {
+  const pl = f.plan, lateRow = pl.rows[pl.lateN - 1], due = lateRow && lateRow.due ? lateRow.due.split('-').reverse().join('/') : '';
+  const kids = f.kids.map(x => x.name).join(' و');
+  return `السلام عليكم ورحمة الله،\nولي أمر الطالب/ة ${kids} المحترم،\nنذكّركم بأن القسط رقم ${pl.lateN} من الرسوم الدراسية${due ? ' كان مستحقاً بتاريخ ' + due : ''}، والمبلغ المتأخر حتى الآن ${fmt(pl.late)}.\nنرجو التكرم بالسداد في أقرب وقت، أو التواصل مع الإدارة المالية.\nمع الشكر،\nالإدارة المالية - مدرسة الفائزون الحديثة`;
+}
+function openRemind(f) {
+  const phone = [...f.phones][0] || '';
+  $('#rmT').textContent = 'تذكير: ' + (f.parent || '—');
+  $('#rmInfo').innerHTML = `المتأخر: <b style="color:#b42318">${fmt(f.plan.late)}</b> حتى القسط ${f.plan.lateN} · الأبناء: ${f.kids.map(x => esc(x.name)).join('، ')}`;
+  $('#rmText').value = remindText(f); $('#rmPhone').value = phone;
+  $('#rmDlg').showModal();
+  $('#rmX').onclick = () => $('#rmDlg').close();
+  $('#rmCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#rmText').value); notice('تم نسخ النص ✓', 'ok'); } catch (e) { $('#rmText').select(); } };
+  $('#rmWa').onclick = () => { const n = waNumber($('#rmPhone').value); if (!n) { alert('اكتب رقم الهاتف أولاً.'); return; } window.open('https://wa.me/' + n + '?text=' + encodeURIComponent($('#rmText').value), '_blank'); };
+  $('#rmSms').onclick = () => { const n = String($('#rmPhone').value || '').replace(/[^\d+]/g, ''); if (!n) { alert('اكتب رقم الهاتف أولاً.'); return; } location.href = 'sms:' + n + '?body=' + encodeURIComponent($('#rmText').value); };
+}
+
+// ---------- creditor payment plan: planned dates and amounts per school debt, saved on the debt (Firestore) ----------
+function sdPlanOf(x) {
+  const plan = (x.plan || []).filter(r => r && r.date && +r.amount > 0).sort((a, b) => a.date.localeCompare(b.date));
+  const planned = plan.reduce((a, r) => a + +r.amount, 0), t = todayStr();
+  const next = plan.find(r => r.date >= t) || null;
+  return { plan, planned, gap: Math.max(Math.max(x.remaining, 0) - planned, 0), next };
+}
+function vSdPlan() {
+  const S = D.schoolDebts;
+  if (!S.rows.length) { $('#view').innerHTML = '<p class="mut">لا توجد ديون بعد. افتح «قائمة الديون» واضغط «➕ إضافة دين»، ثم ارجع هنا وضع لكل جهة مواعيد السداد.</p>'; return; }
+  const rows = S.rows.filter(x => x.remaining > 0).map(x => ({ x, p: sdPlanOf(x) }))
+    .sort((a, b) => (a.p.next ? a.p.next.date : '9999').localeCompare(b.p.next ? b.p.next.date : '9999') || b.x.remaining - a.x.remaining);
+  const noPlan = rows.filter(r => !r.p.plan.length).length;
+  $('#view').innerHTML = `<h2>خطة سداد ديون المدرسة</h2>
+  <p class="mut">لكل جهة: كم بقي، وما خططت لدفعه ومتى. الجهات التي ليس لها خطة بعد: <b>${noPlan}</b> من ${rows.length}.</p>
+  <div class="scroll"><table><tr><th>الجهة</th><th>النوع</th><th class="n">المتبقي</th><th>الدفعة القادمة</th><th>كل الدفعات المخططة</th><th class="n">غير مخطط بعد</th><th></th></tr>
+  ${rows.map(({ x, p }) => `<tr><td>${esc(x.who)}</td><td>${esc(x.type)}</td><td class="n"><b>${money(x.remaining, x.cur)}</b></td><td>${p.next ? esc(p.next.date.split('-').reverse().join('/')) + ' · ' + money(p.next.amount, x.cur) : '<span class="mut">—</span>'}</td><td style="font-size:12px">${p.plan.map(r => `${esc(r.date.split('-').reverse().join('/'))}: ${money(r.amount, x.cur)}${r.date < todayStr() ? ' <span class="mut">(مضى)</span>' : ''}`).join('<br>') || '<span class="mut">لا توجد خطة</span>'}</td><td class="n">${p.gap > 0 ? `<b style="color:#b42318">${money(p.gap, x.cur)}</b>` : '✓'}</td><td>${VIEWER ? '' : `<button class="payb" data-cp="${S.rows.indexOf(x)}">📅 الخطة</button>`}</td></tr>`).join('')}</table></div>
+  <p class="mut" style="font-size:12px">عندما تدفع فعلاً، سجّل المبلغ في «قائمة الديون» (المدفوع حتى الآن) كما تفعل الآن.</p>`;
+  $('#view').querySelectorAll('[data-cp]').forEach(b => b.onclick = () => openCP(S.rows[+b.dataset.cp]));
+}
+function openCP(x) {
+  const cur = (x.plan || []).filter(r => r && (r.date || r.amount));
+  $('#cpT').textContent = 'خطة السداد: ' + x.who;
+  $('#cpInfo').innerHTML = `المبلغ: <b>${money(x.amount, x.cur)}</b> · المدفوع: <b>${money(x.paid, x.cur)}</b> · المتبقي: <b>${money(Math.max(x.remaining, 0), x.cur)}</b>`;
+  const rowH = (r = {}) => `<div class="cprow" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><label style="margin:0">الموعد<input type="date" class="cpd" value="${esc(r.date || '')}"></label><label style="margin:0">المبلغ (${x.cur === 'TRY' ? '₺' : '$'})<input type="number" step="any" class="cpa" value="${r.amount != null ? esc(r.amount) : ''}"></label></div>`;
+  $('#cpRows').innerHTML = (cur.length ? cur : [{}, {}, {}]).map(rowH).join('');
+  $('#cpDlg').showModal();
+  $('#cpX').onclick = () => $('#cpDlg').close();
+  $('#cpAddRow').onclick = () => $('#cpRows').insertAdjacentHTML('beforeend', rowH());
+  $('#cpSave').onclick = async () => {
+    const plan = [...$('#cpRows').querySelectorAll('.cprow')].map(d => ({ date: d.querySelector('.cpd').value, amount: +d.querySelector('.cpa').value || 0 })).filter(r => r.date && r.amount > 0);
+    const sum = plan.reduce((a, r) => a + r.amount, 0);
+    if (sum > Math.max(x.remaining, 0) + 1 && !confirm(`مجموع الخطة ${money(sum, x.cur)} أكبر من المتبقي ${money(Math.max(x.remaining, 0), x.cur)}. حفظ رغم ذلك؟`)) return;
+    try { await setDoc(doc(db, 'schooldebts', x.id), { plan }, { merge: true }); $('#cpDlg').close(); await loadSD(); notice('تم حفظ خطة السداد ✓', 'ok'); }
+    catch (e) { alert('لم تُحفظ الخطة: ' + (e.code || e.message)); }
+  };
+}
+
+// ---------- cash forecast: 13 weeks, installments expected in against creditor payments planned out ----------
+let CASH = { usd: null, try: null };
+async function loadCash() { try { const x = await getDoc(doc(db, 'snapshot', 'cashstart')); if (x.exists()) CASH = { usd: null, try: null, ...x.data() }; } catch (e) { console.warn(e); } }
+function weekStart(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); const k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); return x; }
+const iso = d => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
+function forecast() {
+  const W0 = weekStart(new Date()), weeks = [...Array(13).keys()].map(i => { const a = new Date(W0); a.setDate(a.getDate() + 7 * i); const b = new Date(a); b.setDate(b.getDate() + 6); return { a: iso(a), b: iso(b), inUsd: 0, outUsd: 0, outTry: 0, inN: 0, outItems: [] }; });
+  const last = weeks[12].b, first = weeks[0].a, wk = dt => weeks.find(w => dt >= w.a && dt <= w.b);
+  let lateIn = 0, lateFam = 0, noPlanRem = 0;
+  // money in: each family's unpaid part of every installment, on its due date
+  families().forEach(f => {
+    const pl = planOf(f); if (!pl) { noPlanRem += f.rem; return; }
+    let cum = 0; let famLate = false;
+    pl.rows.forEach(r => { const prev = cum; cum += r.amt; const owed = Math.max(0, Math.min(r.amt, cum - Math.max(f.paid, prev))); if (!owed || !r.due) return;
+      if (r.due < first) { lateIn += owed; famLate = true; } else if (r.due <= last) { const w = wk(r.due); if (w) { w.inUsd += owed; w.inN++; } } });
+    if (famLate) lateFam++;
+  });
+  // money out: planned creditor payments
+  let lateOutUsd = 0, lateOutTry = 0;
+  D.schoolDebts.rows.forEach(x => sdPlanOf(x).plan.forEach(r => {
+    if (r.date < first) { if (x.cur === 'TRY') lateOutTry += +r.amount; else lateOutUsd += +r.amount; return; }
+    if (r.date > last) return; const w = wk(r.date); if (!w) return;
+    if (x.cur === 'TRY') w.outTry += +r.amount; else w.outUsd += +r.amount; w.outItems.push(x.who);
+  }));
+  return { weeks, lateIn, lateFam, noPlanRem, lateOutUsd, lateOutTry };
+}
+function vCash() {
+  const F = forecast(), open = CASH.usd != null && CASH.usd !== '' ? +CASH.usd : null;
+  let bal = open; const ds = s => s.split('-').reverse().slice(0, 2).join('/');
+  const rows = F.weeks.map(w => { if (bal != null) bal += w.inUsd - w.outUsd; return { ...w, bal }; });
+  $('#view').innerHTML = `<h2>توقع السيولة — 13 أسبوعاً</h2>
+  <p class="mut">الداخل: أقساط العائلات حسب المواعيد التي وضعتها في «العائلات». الخارج: دفعات «خطة السداد». العائلات بدون مواعيد والجهات بدون خطة لا تظهر هنا.</p>
+  <div class="row">${VIEWER ? '' : `<label style="display:flex;gap:6px;align-items:center">النقد المتوفر اليوم ($)<input type="number" step="any" id="cashUsd" style="width:130px" value="${CASH.usd ?? ''}"></label><label style="display:flex;gap:6px;align-items:center">بالليرة (₺)<input type="number" step="any" id="cashTry" style="width:130px" value="${CASH.try ?? ''}"></label><button class="payb" id="cashSave">حفظ</button>`}</div>
+  <div class="scroll"><table><tr><th>الأسبوع</th><th class="n">داخل متوقع ($)</th><th class="n">خارج مخطط ($)</th><th class="n">خارج مخطط (₺)</th><th class="n">الرصيد المتوقع ($)</th><th>لمن الدفعات</th></tr>
+  ${rows.map(w => `<tr><td>${ds(w.a)} – ${ds(w.b)}</td><td class="n">${w.inUsd ? fmt(w.inUsd) : '—'}${w.inN ? `<div class="mut" style="font-size:11px">${w.inN} قسط</div>` : ''}</td><td class="n">${w.outUsd ? money(w.outUsd, 'USD') : '—'}</td><td class="n">${w.outTry ? money(w.outTry, 'TRY') : '—'}</td><td class="n">${w.bal == null ? '<span class="mut">اكتب النقد المتوفر</span>' : `<b style="color:${w.bal < 0 ? '#b42318' : 'inherit'}">${fmt(w.bal)}</b>`}</td><td style="font-size:12px">${esc([...new Set(w.outItems)].join('، '))}</td></tr>`).join('')}</table></div>
+  <ul class="mut" style="font-size:13px">
+   <li>أقساط فات موعدها ولم تُدفع: <b>${fmt(F.lateIn)}</b> من ${F.lateFam} عائلة (غير محسوبة في الأسابيع لأنها غير مضمونة).</li>
+   <li>المتبقي على عائلات بدون مواعيد: <b>${fmt(F.noPlanRem)}</b>.</li>
+   ${F.lateOutUsd || F.lateOutTry ? `<li>دفعات مخططة لجهات فات موعدها: ${F.lateOutUsd ? money(F.lateOutUsd, 'USD') : ''} ${F.lateOutTry ? money(F.lateOutTry, 'TRY') : ''}</li>` : ''}
+   <li>الدفعات بالليرة لا تُطرح من رصيد الدولار.</li>
+  </ul>`;
+  const sv = $('#cashSave'); if (sv) sv.onclick = async () => {
+    const rec = { usd: $('#cashUsd').value === '' ? null : +$('#cashUsd').value, try: $('#cashTry').value === '' ? null : +$('#cashTry').value, at: new Date().toISOString() };
+    try { await setDoc(doc(db, 'snapshot', 'cashstart'), rec); CASH = rec; vCash(); notice('تم الحفظ ✓', 'ok'); } catch (e) { alert('لم يُحفظ: ' + (e.code || e.message)); }
+  };
+}
+
+// ---------- requests log: who asked for which invoice or document, by when (Firestore snapshot/requests) ----------
+let REQ = [];
+async function loadReq() { try { const x = await getDoc(doc(db, 'snapshot', 'requests')); REQ = x.exists() ? x.data().items || [] : []; } catch (e) { console.warn(e); } if (D && mode === 'req') renderAll(); }
+async function saveReq(items) { await setDoc(doc(db, 'snapshot', 'requests'), { items }); REQ = items; renderAll(); }
+function reqKpis() {
+  const open = REQ.filter(r => !r.done), t = todayStr(), late = open.filter(r => r.due && r.due < t), soon = open.filter(r => r.due && r.due >= t && r.due <= iso(new Date(Date.now() + 3 * 864e5)));
+  $('#kpis').innerHTML = kpi('طلبات مفتوحة', open.length, '') + kpi('متأخرة', late.length, 'فات موعدها', late.length ? 'red' : '') + kpi('خلال 3 أيام', soon.length, '') + kpi('منجزة', REQ.length - open.length, '', 'grn');
+}
+function reqTable(L, done) {
+  const t = todayStr();
+  return `<div class="scroll"><table><tr><th>المطلوب قبل</th><th>من طلب</th><th>ماذا</th><th>لمن</th><th>ملاحظات</th>${done ? '<th>أُنجز</th>' : ''}</tr>${L.map(r => `<tr data-rq="${esc(r.id)}" class="${VIEWER ? '' : 'ed'}"><td>${r.due ? esc(r.due.split('-').reverse().join('/')) : '—'}${!done && r.due && r.due < t ? ' <span class="pill unpaid">متأخر</span>' : ''}</td><td>${esc(r.who)}</td><td>${esc(r.what)}</td><td>${esc(r.for)}</td><td>${esc(r.notes)}</td>${done ? `<td>${esc((r.doneAt || '').slice(0, 10))}</td>` : ''}</tr>`).join('') || `<tr><td colspan="6" class="mut">${done ? 'لا شيء بعد.' : 'لا توجد طلبات مفتوحة.'}</td></tr>`}</table></div>`;
+}
+function vReqOpen() {
+  const L = REQ.filter(r => !r.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+  $('#view').innerHTML = `${VIEWER ? '' : '<div class="row"><button class="pri" id="rqAdd">➕ طلب جديد</button></div>'}<p class="mut">كل فاتورة أو وثيقة يطلبها ولي أمر أو الوالد. اضغط على أي طلب لتعديله أو لتعليمه «تم».</p>${reqTable(L, false)}`;
+  const a = $('#rqAdd'); if (a) a.onclick = () => editReq(null);
+  $('#view').onclick = e => { const tr = e.target.closest('tr[data-rq]'); if (tr && !VIEWER) editReq(REQ.find(r => r.id === tr.dataset.rq)); };
+}
+function vReqDone() {
+  const L = REQ.filter(r => r.done).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
+  $('#view').innerHTML = reqTable(L, true);
+  $('#view').onclick = e => { const tr = e.target.closest('tr[data-rq]'); if (tr && !VIEWER) editReq(REQ.find(r => r.id === tr.dataset.rq)); };
+}
+function editReq(r) {
+  const isNew = !r; r = r || { id: 'r' + Date.now().toString(36), who: '', what: '', for: '', due: '', notes: '', done: false };
+  $('#rqT').textContent = isNew ? 'طلب جديد' : 'تعديل طلب';
+  $('#rqWho').value = r.who; $('#rqWhat').value = r.what; $('#rqFor').value = r.for || ''; $('#rqDue').value = r.due || ''; $('#rqNotes').value = r.notes || '';
+  $('#rqDel').classList.toggle('hide', isNew); $('#rqDone').textContent = r.done ? '↺ إعادة فتح' : '✓ تم';
+  $('#rqDlg').showModal();
+  const read = () => ({ ...r, who: $('#rqWho').value.trim(), what: $('#rqWhat').value.trim(), for: $('#rqFor').value.trim(), due: $('#rqDue').value, notes: $('#rqNotes').value.trim() });
+  const put = async x => { if (!x.what) { alert('اكتب ماذا طُلب.'); return; } const items = REQ.filter(y => y.id !== x.id).concat(x); try { await saveReq(items); $('#rqDlg').close(); notice('تم الحفظ ✓', 'ok'); } catch (e) { alert('لم يُحفظ: ' + (e.code || e.message)); } };
+  $('#rqX').onclick = () => $('#rqDlg').close();
+  $('#rqOk').onclick = () => put(read());
+  $('#rqDone').onclick = () => { const x = read(); x.done = !r.done; x.doneAt = x.done ? new Date().toISOString() : ''; put(x); };
+  $('#rqDel').onclick = async () => { if (!confirm('حذف هذا الطلب؟')) return; try { await saveReq(REQ.filter(y => y.id !== r.id)); $('#rqDlg').close(); } catch (e) { alert('لم يُحذف: ' + (e.code || e.message)); } };
+}
+
 function vDebts() {
   const t = D.totals.debts;
   $('#view').innerHTML = `
@@ -1024,7 +1207,8 @@ function vDebts() {
 
 function vPayments() {
   const L = D.totals.log;
-  $('#view').innerHTML = `<h2>آخر الدفعات</h2><div class="scroll"><table><tr><th>التاريخ</th><th>الطالب</th><th class="n">المبلغ</th><th>الطريقة</th><th>إيصال</th></tr>${L.latest.map(l => `<tr><td>${dstr(l.date)}</td><td>${esc(l.name)}</td><td class="n">${fmt(l.amount)}</td><td>${esc(l.method)}</td><td>${esc(l.receipt)}</td></tr>`).join('')}</table></div>`;
+  $('#view').innerHTML = `<div id="rcList"></div><h2>آخر الدفعات</h2><div class="scroll"><table><tr><th>التاريخ</th><th>الطالب</th><th class="n">المبلغ</th><th>الطريقة</th><th>إيصال</th></tr>${L.latest.map(l => `<tr><td>${dstr(l.date)}</td><td>${esc(l.name)}</td><td class="n">${fmt(l.amount)}</td><td>${esc(l.method)}</td><td>${esc(l.receipt)}</td></tr>`).join('')}</table></div>`;
+  showRcpts();
 }
 
 function vChecks() {
