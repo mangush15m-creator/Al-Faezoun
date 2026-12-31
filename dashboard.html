@@ -194,7 +194,7 @@ let undoStack = [];
 const TL = n => n == null ? '—' : '₺' + Math.round(n).toLocaleString('en');
 const TABS_SAL = [['s_over', 'نظرة عامة'], ['s_list', 'قائمة الموظفين']];
 const TABS_SD = [['d_over', 'نظرة عامة'], ['d_list', 'قائمة الديون']];
-const TABS_FIN = [['overview', 'نظرة عامة'], ['students', 'الطلاب'], ['groups', 'الشركات والملحقية'], ['debts', 'الديون السابقة'], ['payments', 'آخر الدفعات'], ['checks', 'ملاحظات على البيانات']];
+const TABS_FIN = [['overview', 'نظرة عامة'], ['students', 'الطلاب'], ['families', 'العائلات'], ['groups', 'الشركات والملحقية'], ['debts', 'الديون السابقة'], ['payments', 'آخر الدفعات'], ['checks', 'ملاحظات على البيانات']];
 const MODE_TITLE = { fin: 'المالية والطلاب', sal: 'الرواتب', sd: 'ديون المدرسة' };
 
 function notice(html, cls = '') { $('#notice').innerHTML = html ? `<div class="msg ${cls}">${html}</div>` : ''; }
@@ -273,7 +273,24 @@ function editSD(x) {
 
 // ---------- new payment + receipt (ايصال) ----------
 const nrm = x => String(x || '').replace(/\s+/g, ' ').trim();
-function familyOf(s) { return D.students.filter(x => x.cat === 'private' && nrm(x.parent) === nrm(s.parent)); }
+// family key: the parent's name with spelling differences removed (spaces, أ/إ/آ, ة/ه, ى/ي), so brothers and sisters group together
+const famKey = x => String(x || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, '').trim();
+function familyOf(s) { const k = famKey(s.parent); return k ? D.students.filter(x => x.cat === 'private' && famKey(x.parent) === k) : [s]; }
+function families() {
+  const M = new Map();
+  for (const x of D.students) {
+    if (x.cat !== 'private') continue;
+    const k = famKey(x.parent) || ('__' + x.id);
+    if (!M.has(k)) M.set(k, { key: k, parent: x.parent || '', phones: new Set(), kids: [] });
+    const f = M.get(k); f.kids.push(x); if (x.phone) f.phones.add(String(x.phone).replace(/\D/g, ''));
+  }
+  return [...M.values()].map(f => {
+    const withFee = f.kids.filter(x => x.fee != null);
+    const fee = withFee.reduce((a, x) => a + x.fee, 0), paid = f.kids.reduce((a, x) => a + (x.paid || 0), 0), rem = Math.max(fee - paid, 0);
+    const status = !withFee.length ? 'nofee' : paid >= fee && fee > 0 ? 'paid' : paid > 0 ? 'partial' : 'unpaid';
+    return { ...f, fee, paid, rem, status, noFeeKids: f.kids.length - withFee.length };
+  });
+}
 // school year: July or later counts as the start of a new year (e.g. Dec 2026 -> 2026-2027)
 function schoolYearOf(dateStr) { const d = dateStr ? new Date(dateStr) : new Date(), y = d.getFullYear(); return d.getMonth() >= 6 ? `${y}-${y + 1}` : `${y - 1}-${y}`; }
 // receipt numbers: one counter in Firestore, counted up inside a transaction so two people never get the same number.
@@ -843,7 +860,7 @@ function renderTabs() {
   $('#tabs').innerHTML = TABS.map(([k, v]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${v}${k === 'checks' && D.checks.length ? ' (' + D.checks.length + ')' : ''}</button>`).join('');
   $('#tabs').onclick = e => { const k = e.target.dataset.k; if (k) { tab = k; renderTabs(); renderView(); } };
 }
-function renderView() { if (!D) return; ({ s_over: vSalOver, s_list: vSalList, d_over: vSdOver, d_list: vSdList, overview: vOverview, students: vStudents, groups: vGroups, debts: vDebts, payments: vPayments, checks: vChecks })[tab](); }
+function renderView() { if (!D) return; ({ s_over: vSalOver, s_list: vSalList, d_over: vSdOver, d_list: vSdList, overview: vOverview, students: vStudents, families: vFamilies, groups: vGroups, debts: vDebts, payments: vPayments, checks: vChecks })[tab](); }
 
 function vOverview() {
   const t = D.totals, P = t.private, L = t.log;
@@ -914,6 +931,36 @@ function vGroups() {
   $('#view').innerHTML = tbl('طلاب الشركات', t.company, 'للفصل الواحد') + '<br>' + tbl('طلاب الملحقية', t.attache, 'للسنة كاملة');
 }
 
+let famF = { q: '', status: 'all' };
+function vFamilies() {
+  const F = families().sort((a, b) => b.rem - a.rem);
+  const tot = F.reduce((a, f) => ({ fee: a.fee + f.fee, paid: a.paid + f.paid, rem: a.rem + f.rem }), { fee: 0, paid: 0, rem: 0 });
+  // things to check: kids with no parent name, and different parent names that share a phone number (maybe one family spelled two ways)
+  const noParent = D.students.filter(x => x.cat === 'private' && !famKey(x.parent));
+  const byPhone = new Map(); F.forEach(f => f.phones.forEach(p => { if (p.length >= 7) { if (!byPhone.has(p)) byPhone.set(p, []); byPhone.get(p).push(f); } }));
+  const samePhone = [...byPhone.entries()].filter(([, L]) => L.length > 1);
+  $('#view').innerHTML = `
+  <h2>العائلات (الطلاب الخاص)</h2>
+  <p class="mut">كل الإخوة تحت ولي أمر واحد برصيد واحد. التجميع حسب اسم ولي الأمر في Excel.</p>
+  <div class="row"><input type="search" id="fq" placeholder="بحث باسم ولي الأمر أو الطالب أو الهاتف" value="${esc(famF.q)}">
+  <select id="fst"><option value="all">كل الحالات</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+  <div class="mut" id="fcnt" style="margin-bottom:6px"></div>
+  <div class="scroll"><table><thead><tr><th>ولي الأمر</th><th>الأبناء</th><th class="n">العدد</th><th class="n">الرسوم</th><th class="n">المدفوع</th><th class="n">المتبقي</th><th>الحالة</th></tr></thead><tbody id="ftb"></tbody>
+  <tfoot><tr><td><b>المجموع</b></td><td></td><td></td><td class="n"><b>${fmt(tot.fee)}</b></td><td class="n"><b>${fmt(tot.paid)}</b></td><td class="n"><b>${fmt(tot.rem)}</b></td><td></td></tr></tfoot></table></div>
+  ${noParent.length || samePhone.length ? `<h2>للمراجعة</h2>
+  ${noParent.length ? `<p><b>طلاب بدون اسم ولي أمر (${noParent.length})</b> — كل واحد منهم يظهر كعائلة منفصلة: ${noParent.map(x => esc(x.name)).join('، ')}</p>` : ''}
+  ${samePhone.length ? `<p><b>أسماء أولياء أمور مختلفة بنفس رقم الهاتف (${samePhone.length})</b> — قد تكون نفس العائلة مكتوبة بطريقتين. إن كانت كذلك، وحّد الاسم في Excel:</p><ul>${samePhone.map(([p, L]) => `<li dir="auto">${L.map(f => esc(f.parent || '—')).join(' / ')} <span class="mut" dir="ltr">(${esc(p)})</span></li>`).join('')}</ul>` : ''}` : ''}`;
+  $('#fst').value = famF.status;
+  const draw = () => {
+    const q = famF.q.trim();
+    const rows = F.filter(f => (famF.status === 'all' || f.status === famF.status) && (!q || (f.parent + ' ' + f.kids.map(x => x.name).join(' ') + ' ' + [...f.phones].join(' ')).includes(q)));
+    $('#fcnt').textContent = rows.length + ' عائلة · ' + rows.reduce((a, f) => a + f.kids.length, 0) + ' طالب';
+    $('#ftb').innerHTML = rows.map(f => `<tr><td>${esc(f.parent || '—')}${f.phones.size ? `<div class="mut" style="font-size:12px" dir="ltr">${esc([...f.phones].join(' · '))}</div>` : ''}</td><td>${f.kids.map(x => `${esc(x.name)} <span class="mut">(${esc(x.grade)})</span>`).join('<br>')}</td><td class="n">${f.kids.length}</td><td class="n">${fmt(f.fee)}${f.noFeeKids ? `<div class="mut" style="font-size:12px">${f.noFeeKids} بدون رسوم</div>` : ''}</td><td class="n">${fmt(f.paid)}</td><td class="n"><b>${fmt(f.rem)}</b></td><td><span class="pill ${f.status}">${STATUS[f.status]}</span></td></tr>`).join('');
+  };
+  $('#fq').oninput = e => { famF.q = e.target.value; draw(); };
+  $('#fst').onchange = e => { famF.status = e.target.value; draw(); };
+  draw();
+}
 function vDebts() {
   const t = D.totals.debts;
   $('#view').innerHTML = `
