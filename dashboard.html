@@ -83,6 +83,7 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
    <button data-m="sd">🏦 ديون المدرسة</button>
    <button data-m="exp">💸 المصاريف</button>
    <button data-m="req">📋 الطلبات</button>
+   <button data-m="hist">🕘 سجل التغييرات</button>
   </div>
   <a href="invoices.html">🧾 أرشيف الفواتير</a>
   <div class="sp"></div>
@@ -193,7 +194,7 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, getDocs, addDoc, deleteDoc, collection, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, getDocs, addDoc, deleteDoc, collection, runTransaction, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { MS } from "./ms-config.js";
 import { parseWorkbook, parseAllSalaries } from "./finance-parse.js?v=29";
@@ -230,8 +231,9 @@ const TABS_SD = [['d_over', 'نظرة عامة'], ['d_list', 'قائمة الد�
 const TABS_REQ = [['r_open', 'المفتوحة'], ['r_done', 'المنجزة']];
 const TABS_FIN = [['overview', 'نظرة عامة'], ['students', 'الطلاب'], ['families', 'العائلات'], ['groups', 'الشركات والملحقية'], ['debts', 'الديون السابقة'], ['payments', 'آخر الدفعات'], ['checks', 'ملاحظات على البيانات']];
 const TABS_HOME = [['home', 'الرئيسية']];
+const TABS_HIST = [['hist', 'سجل التغييرات']];
 const TABS_EXP = [['e_list', 'المصاريف'], ['e_sum', 'حسب الفئة والشهر']];
-const MODE_TITLE = { home: 'الرئيسية', fin: 'المالية والطلاب', sal: 'الرواتب', sd: 'ديون المدرسة', exp: 'المصاريف', req: 'الطلبات' };
+const MODE_TITLE = { home: 'الرئيسية', fin: 'المالية والطلاب', sal: 'الرواتب', sd: 'ديون المدرسة', exp: 'المصاريف', req: 'الطلبات', hist: 'سجل التغييرات' };
 
 function notice(html, cls = '') { $('#notice').innerHTML = html ? `<div class="msg ${cls}">${html}</div>` : ''; }
 function setData(d, label) {
@@ -307,10 +309,10 @@ function editSD(x) {
   $('#sdOk').onclick = async () => {
     const rec = { who: $('#sdWho').value.trim(), type: $('#sdType').value.trim() || '—', amount: +$('#sdAmt').value, paid: +$('#sdPaid').value || 0, cur: $('#sdCur').value, due: $('#sdDue').value || '', notes: $('#sdNotes').value.trim() };
     if (!rec.who || !(rec.amount > 0)) { alert('اكتب اسم الجهة والمبلغ.'); return; }
-    try { if (isNew) await addDoc(collection(db, 'schooldebts'), rec); else await setDoc(doc(db, 'schooldebts', x.id), rec, { merge: true }); $('#sdDlg').close(); await loadSD(); notice('تم الحفظ ✓', 'ok'); }
+    try { if (isNew) await addDoc(collection(db, 'schooldebts'), rec); else await setDoc(doc(db, 'schooldebts', x.id), rec, { merge: true }); audit('ديون المدرسة', isNew ? 'إضافة' : 'تعديل', rec.who, diffRec(isNew ? {} : x, rec, { who: 'الجهة', type: 'النوع', amount: 'المبلغ', paid: 'المدفوع', cur: 'العملة', due: 'الاستحقاق', notes: 'ملاحظات' })); $('#sdDlg').close(); await loadSD(); notice('تم الحفظ ✓', 'ok'); }
     catch (e) { alert('لم يُحفظ: ' + (e.code || e.message) + '\nتأكد أنك نشرت قواعد Firestore الجديدة.'); }
   };
-  $('#sdDel').onclick = async () => { if (!confirm('حذف هذا الدين نهائياً؟')) return; try { await deleteDoc(doc(db, 'schooldebts', x.id)); $('#sdDlg').close(); await loadSD(); } catch (e) { alert('لم يُحذف: ' + (e.code || e.message)); } };
+  $('#sdDel').onclick = async () => { if (!confirm('حذف هذا الدين نهائياً؟')) return; try { await deleteDoc(doc(db, 'schooldebts', x.id)); audit('ديون المدرسة', 'حذف', x.who, [], x); $('#sdDlg').close(); await loadSD(); } catch (e) { alert('لم يُحذف: ' + (e.code || e.message)); } };
 }
 
 
@@ -349,6 +351,7 @@ async function nextReceiptNo() {
 async function saveReceiptRecord(no, s, v, savedToExcel) {
   try {
     await setDoc(doc(db, 'snapshot', 'rcpt-' + no), { no, year: v.year, student: s.name, file: s.file || '', parent: s.parent || '', amount: v.amt, method: v.meth, date: v.date, installment: v.inst || null, note: v.note, savedToExcel, by: (auth.currentUser && auth.currentUser.email) || '', at: serverTimestamp() });
+    audit('الإيصالات', 'إصدار إيصال ' + no, s.name, [{ f: 'المبلغ', old: '', new: '$' + v.amt }, { f: 'الطريقة', old: '', new: v.meth }, { f: 'التاريخ', old: '', new: v.date }, { f: 'في Excel', old: '', new: savedToExcel ? 'نعم' : 'لا' }]);
   } catch (e) { console.warn('receipt record not saved', e); }
 }
 function openPay(s) {
@@ -666,7 +669,7 @@ function setupInv() {
     $('#ivFrame').srcdoc = invHtml(o); $('#invDlg').close(); $('#ivView').showModal();
   };
   $('#ivClose').onclick = () => $('#ivView').close();
-  const record = async () => { const { o, num, grp } = window._iv; if (/^\d+$/.test(num) && !VIEWER && !(num in ISSUED)) { ISSUED[num] = { parent: o.parent, group: grp, sem: o.cat === 'company' ? o.sem : 'سنوي', date: o.date, total: o.kids.reduce((a, k) => a + k.price, 0), students: o.kids.map(k => k.name) }; try { await setDoc(doc(db, 'snapshot', 'invissued'), JSON.parse(JSON.stringify(ISSUED))); notice('سُجّل الرقم ' + num + ' كمستخدم.', 'ok'); } catch (e) { notice('لم يُسجَّل الرقم: ' + esc(e.message), 'err'); } } };
+  const record = async () => { const { o, num, grp } = window._iv; if (/^\d+$/.test(num) && !VIEWER && !(num in ISSUED)) { ISSUED[num] = { parent: o.parent, group: grp, sem: o.cat === 'company' ? o.sem : 'سنوي', date: o.date, total: o.kids.reduce((a, k) => a + k.price, 0), students: o.kids.map(k => k.name) }; try { await setDoc(doc(db, 'snapshot', 'invissued'), JSON.parse(JSON.stringify(ISSUED))); audit('الفواتير', 'حجز رقم فاتورة', num + ' — ' + o.parent, [{ f: 'الجهة', old: '', new: grp }, { f: 'المجموع', old: '', new: '$' + ISSUED[num].total }]); notice('سُجّل الرقم ' + num + ' كمستخدم.', 'ok'); } catch (e) { notice('لم يُسجَّل الرقم: ' + esc(e.message), 'err'); } } };
   const fname = ext => { const { o } = window._iv; return `${o.ref}_${o.lang === 'tr' ? safeName(o.parentLat) + '_TURKISH' : safeName(o.parent)}.${ext}`; };
   const busy = async (btn, fn) => { const t0 = btn.textContent; btn.disabled = true; btn.textContent = '… جارٍ التجهيز'; try { await fn(); } catch (e) { notice('تعذّر إنشاء الملف: ' + esc(e.message || e), 'err'); } finally { btn.disabled = false; btn.textContent = t0; } };
   $('#ivPrint').onclick = async () => { const w = $('#ivFrame').contentWindow; w.focus(); w.print(); record(); };
@@ -761,7 +764,7 @@ async function loadLive(interactive) {
   finally { $('#btnLive').disabled = false; }
 }
 $('#btnLive').onclick = () => loadLive(true);
-function start() { const h = location.hash.slice(1); if (['home', 'fin', 'sal', 'sd', 'exp', 'req'].includes(h)) { mode = h; document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === h)); } renderTitle(); setupInv(); setupRcpt(); loadIssued(); loadPlans(); loadSD(); loadReq(); loadCash(); loadS2(); loadExp(); loadBackupMeta(); if (location.hash === '#inv') { const w = setInterval(() => { if (D) { clearInterval(w); history.replaceState(null, '', location.pathname); $('#btnInv').click(); } }, 400); setTimeout(() => clearInterval(w), 30000); } loadSnapshot().then(ok => { if (VIEWER) { if (!ok) notice('لا توجد بيانات محفوظة بعد. اطلب من المدير تحديث الصفحة مرة واحدة.'); else notice(''); } else if (configured()) loadLive(false); else if (!ok) notice('لا توجد نسخة محفوظة بعد. اضغط «⬆ رفع ملف» واختر ملف Excel مرة واحدة، وسيبقى محفوظاً.'); }); }
+function start() { const h = location.hash.slice(1); if (['home', 'fin', 'sal', 'sd', 'exp', 'req', 'hist'].includes(h)) { mode = h; document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === h)); } renderTitle(); setupInv(); setupRcpt(); loadIssued(); loadPlans(); loadSD(); loadReq(); loadCash(); loadS2(); loadExp(); loadBackupMeta(); if (location.hash === '#inv') { const w = setInterval(() => { if (D) { clearInterval(w); history.replaceState(null, '', location.pathname); $('#btnInv').click(); } }, 400); setTimeout(() => clearInterval(w), 30000); } loadSnapshot().then(ok => { if (VIEWER) { if (!ok) notice('لا توجد بيانات محفوظة بعد. اطلب من المدير تحديث الصفحة مرة واحدة.'); else notice(''); } else if (configured()) loadLive(false); else if (!ok) notice('لا توجد نسخة محفوظة بعد. اضغط «⬆ رفع ملف» واختر ملف Excel مرة واحدة، وسيبقى محفوظاً.'); }); }
 
 // ---------- writing back to Excel ----------
 const canWrite = which => live && !!SRC[which === 'sal' ? 'sal' : 'main'];
@@ -893,6 +896,7 @@ function renderKpis() {
   if (mode === 'req') return reqKpis();
   if (mode === 'home') return homeKpis();
   if (mode === 'exp') return expKpis();
+  if (mode === 'hist') return histKpis();
   const t = D.totals, P = t.private;
   $('#kpis').innerHTML =
     kpi('إجمالي الطلاب', t.students, `خاص ${P.count} · شركات ${t.company.count} · ملحقية ${t.attache.count}`) +
@@ -903,13 +907,13 @@ function renderKpis() {
     kpi('إجمالي السنة لكل الطلاب', fmt(P.fees + t.company.list + t.attache.list), `خاص ${fmt(P.fees)} + شركات (الفصل الأول) ${fmt(t.company.list)} + ملحقية ${fmt(t.attache.list)}`);
 }
 function renderTabs() {
-  const TABS = { home: TABS_HOME, sal: TABS_SAL, sd: TABS_SD, exp: TABS_EXP, req: TABS_REQ }[mode] || TABS_FIN;
+  const TABS = { home: TABS_HOME, hist: TABS_HIST, sal: TABS_SAL, sd: TABS_SD, exp: TABS_EXP, req: TABS_REQ }[mode] || TABS_FIN;
   if (!TABS.some(x => x[0] === tab)) tab = TABS[0][0];
   $('#tabs').classList.toggle('hide', TABS.length < 2);
   $('#tabs').innerHTML = TABS.map(([k, v]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${v}${k === 'checks' && D.checks.length ? ' (' + D.checks.length + ')' : ''}</button>`).join('');
   $('#tabs').onclick = e => { const k = e.target.dataset.k; if (k) { tab = k; renderTabs(); renderView(); } };
 }
-function renderView() { if (!D) return; ({ s_over: vSalOver, s_list: vSalList, d_over: vSdOver, d_list: vSdList, d_plan: vSdPlan, d_cash: vCash, r_open: vReqOpen, r_done: vReqDone, home: vHome, e_list: vExpList, e_sum: vExpSum, overview: vOverview, students: vStudents, families: vFamilies, groups: vGroups, debts: vDebts, payments: vPayments, checks: vChecks })[tab](); }
+function renderView() { if (!D) return; ({ s_over: vSalOver, s_list: vSalList, d_over: vSdOver, d_list: vSdList, d_plan: vSdPlan, d_cash: vCash, r_open: vReqOpen, r_done: vReqDone, home: vHome, hist: vHist, e_list: vExpList, e_sum: vExpSum, overview: vOverview, students: vStudents, families: vFamilies, groups: vGroups, debts: vDebts, payments: vPayments, checks: vChecks })[tab](); }
 
 function vOverview() {
   const t = D.totals, P = t.private, L = t.log;
@@ -940,9 +944,9 @@ function sem2(k, title, G) {
 }
 function bindSem2() {
   document.querySelectorAll('input[data-k]').forEach(el => el.onchange = async () => {
-    const k = el.dataset.k, g = el.dataset.g, f = el.dataset.f; S2[k][g] = S2[k][g] || {}; S2[k][g][f] = el.value === '' ? null : +el.value;
+    const k = el.dataset.k, g = el.dataset.g, f = el.dataset.f; S2[k][g] = S2[k][g] || {}; const was = S2[k][g][f]; S2[k][g][f] = el.value === '' ? null : +el.value;
     const T = s2tot(k); $('#s2c-' + k).textContent = T.c || '—'; $('#s2s-' + k).textContent = T.s || '—'; $('#s2a-' + k).textContent = T.a ? fmt(T.a) : '—';
-    try { await setDoc(doc(db, 'snapshot', 'sem2'), JSON.parse(JSON.stringify(S2))); } catch (e) { notice('لم يُحفظ: ' + esc(e.message), 'err'); }
+    try { await setDoc(doc(db, 'snapshot', 'sem2'), JSON.parse(JSON.stringify(S2))); audit('الفصل الثاني', 'تعديل', g, [{ f: ({ count: 'الطلاب', support: 'رسالة دعم', total: 'الإجمالي' })[f] || f, old: hv(was), new: hv(S2[k][g][f]) }]); } catch (e) { notice('لم يُحفظ: ' + esc(e.message), 'err'); }
   });
 }
 
@@ -1009,7 +1013,8 @@ function openPlan(f) {
   $('#fpX').onclick = () => $('#fpDlg').close();
   const save = async rec => {
     const plans = Object.fromEntries(Object.entries(PLANS).filter(([k]) => k !== f.key)); if (rec) plans[f.key] = rec;
-    try { await setDoc(doc(db, 'snapshot', 'famplans'), { plans }); PLANS = plans; $('#fpDlg').close(); renderView(); notice('تم حفظ المواعيد ✓', 'ok'); }
+    const pstr = p => p && p.dues ? p.dues.map((d, i) => (d || '—') + ' = $' + ((p.amts || [])[i] ?? '')).join(' · ') : '';
+    try { await setDoc(doc(db, 'snapshot', 'famplans'), { plans }); audit('مواعيد الأقساط', rec ? (PLANS[f.key] ? 'تعديل' : 'إضافة') : 'حذف', f.parent, [{ f: 'المواعيد', old: pstr(PLANS[f.key]), new: pstr(rec) }], rec ? null : PLANS[f.key]); PLANS = plans; $('#fpDlg').close(); renderView(); notice('تم حفظ المواعيد ✓', 'ok'); }
     catch (e) { alert('لم تُحفظ المواعيد: ' + (e.code || e.message)); }
   };
   $('#fpSave').onclick = () => {
@@ -1132,7 +1137,8 @@ function openCP(x) {
     const plan = [...$('#cpRows').querySelectorAll('.cprow')].map(d => ({ date: d.querySelector('.cpd').value, amount: +d.querySelector('.cpa').value || 0 })).filter(r => r.date && r.amount > 0);
     const sum = plan.reduce((a, r) => a + r.amount, 0);
     if (sum > Math.max(x.remaining, 0) + 1 && !confirm(`مجموع الخطة ${money(sum, x.cur)} أكبر من المتبقي ${money(Math.max(x.remaining, 0), x.cur)}. حفظ رغم ذلك؟`)) return;
-    try { await setDoc(doc(db, 'schooldebts', x.id), { plan }, { merge: true }); $('#cpDlg').close(); await loadSD(); notice('تم حفظ خطة السداد ✓', 'ok'); }
+    const cstr = L => (L || []).filter(r => r && r.date).map(r => r.date + ' = ' + money(+r.amount, x.cur)).join(' · ');
+    try { await setDoc(doc(db, 'schooldebts', x.id), { plan }, { merge: true }); audit('خطة السداد', 'تعديل', x.who, [{ f: 'الدفعات', old: cstr(x.plan), new: cstr(plan) }]); $('#cpDlg').close(); await loadSD(); notice('تم حفظ خطة السداد ✓', 'ok'); }
     catch (e) { alert('لم تُحفظ الخطة: ' + (e.code || e.message)); }
   };
 }
@@ -1180,7 +1186,7 @@ function vCash() {
   </ul>`;
   const sv = $('#cashSave'); if (sv) sv.onclick = async () => {
     const rec = { usd: $('#cashUsd').value === '' ? null : +$('#cashUsd').value, try: $('#cashTry').value === '' ? null : +$('#cashTry').value, at: new Date().toISOString() };
-    try { await setDoc(doc(db, 'snapshot', 'cashstart'), rec); CASH = rec; vCash(); notice('تم الحفظ ✓', 'ok'); } catch (e) { alert('لم يُحفظ: ' + (e.code || e.message)); }
+    try { await setDoc(doc(db, 'snapshot', 'cashstart'), rec); audit('النقد المتوفر', 'تعديل', 'النقد اليوم', diffRec(CASH, rec, { usd: 'بالدولار', try: 'بالليرة' })); CASH = rec; vCash(); notice('تم الحفظ ✓', 'ok'); } catch (e) { alert('لم يُحفظ: ' + (e.code || e.message)); }
   };
 }
 
@@ -1214,11 +1220,11 @@ function editReq(r) {
   $('#rqDel').classList.toggle('hide', isNew); $('#rqDone').textContent = r.done ? '↺ إعادة فتح' : '✓ تم';
   $('#rqDlg').showModal();
   const read = () => ({ ...r, who: $('#rqWho').value.trim(), what: $('#rqWhat').value.trim(), for: $('#rqFor').value.trim(), due: $('#rqDue').value, notes: $('#rqNotes').value.trim() });
-  const put = async x => { if (!x.what) { alert('اكتب ماذا طُلب.'); return; } const items = REQ.filter(y => y.id !== x.id).concat(x); try { await saveReq(items); $('#rqDlg').close(); notice('تم الحفظ ✓', 'ok'); } catch (e) { alert('لم يُحفظ: ' + (e.code || e.message)); } };
+  const put = async x => { if (!x.what) { alert('اكتب ماذا طُلب.'); return; } const items = REQ.filter(y => y.id !== x.id).concat(x), prev = REQ.find(y => y.id === x.id); try { await saveReq(items); audit('الطلبات', !prev ? 'إضافة' : x.done !== !!prev.done ? (x.done ? 'تم' : 'إعادة فتح') : 'تعديل', x.what + (x.for ? ' — ' + x.for : ''), diffRec(prev, x, { who: 'من طلب', what: 'ماذا', for: 'لمن', due: 'المطلوب قبل', notes: 'ملاحظات', done: 'تم' })); $('#rqDlg').close(); notice('تم الحفظ ✓', 'ok'); } catch (e) { alert('لم يُحفظ: ' + (e.code || e.message)); } };
   $('#rqX').onclick = () => $('#rqDlg').close();
   $('#rqOk').onclick = () => put(read());
   $('#rqDone').onclick = () => { const x = read(); x.done = !r.done; x.doneAt = x.done ? new Date().toISOString() : ''; put(x); };
-  $('#rqDel').onclick = async () => { if (!confirm('حذف هذا الطلب؟')) return; try { await saveReq(REQ.filter(y => y.id !== r.id)); $('#rqDlg').close(); } catch (e) { alert('لم يُحذف: ' + (e.code || e.message)); } };
+  $('#rqDel').onclick = async () => { if (!confirm('حذف هذا الطلب؟')) return; try { await saveReq(REQ.filter(y => y.id !== r.id)); audit('الطلبات', 'حذف', r.what, [], r); $('#rqDlg').close(); } catch (e) { alert('لم يُحذف: ' + (e.code || e.message)); } };
 }
 
 function vDebts() {
@@ -1348,6 +1354,7 @@ async function runBackup(btn) {
     const counts = Object.fromEntries(Object.entries(out.collections).map(([k, v]) => [k, v.length]));
     BK = { at: out.madeAt, by: out.by, bytes: txt.length, counts };
     try { await setDoc(doc(db, 'snapshot', 'backupmeta'), BK); } catch (e) { console.warn(e); }
+    audit('النسخ الاحتياطي', 'تنزيل نسخة', `${(txt.length / 1048576).toFixed(1)} MB`);
     const bad = Object.keys(out.errors);
     notice(`تم تنزيل النسخة الاحتياطية ✓ (${(txt.length / 1048576).toFixed(1)} MB). احفظ الملف في مكان آمن خارج الموقع، مثل OneDrive أو فلاشة.${bad.length ? '<br>لم أستطع قراءة: ' + esc(bad.join('، ')) : ''}`, bad.length ? '' : 'ok');
     if (mode === 'home') renderView();
@@ -1425,11 +1432,68 @@ function editExp(x) {
     const rec = { ...x, date: $('#exDate').value, cat: $('#exCat').value, who: $('#exWho').value.trim(), amount: +$('#exAmt').value, cur: $('#exCur').value, from: $('#exFrom').value, notes: $('#exNotes').value.trim(), by: x.by || (auth.currentUser && auth.currentUser.email) || '', at: x.at || new Date().toISOString() };
     if (!rec.date || !(rec.amount > 0)) { alert('اكتب التاريخ والمبلغ.'); return; }
     $('#exOk').disabled = true;
-    try { await mutateExp(L => L.filter(y => y.id !== rec.id).concat(rec)); $('#exDlg').close(); notice('تم حفظ المصروف ✓', 'ok'); }
+    try { await mutateExp(L => L.filter(y => y.id !== rec.id).concat(rec)); audit('المصاريف', isNew ? 'إضافة' : 'تعديل', rec.cat + ' — ' + money(rec.amount, rec.cur), diffRec(isNew ? {} : x, rec, { date: 'التاريخ', cat: 'الفئة', who: 'لمن', amount: 'المبلغ', cur: 'العملة', from: 'دُفع من', notes: 'ملاحظات' })); $('#exDlg').close(); notice('تم حفظ المصروف ✓', 'ok'); }
     catch (e) { alert('لم يُحفظ: ' + (e.code || e.message)); }
     finally { $('#exOk').disabled = false; }
   };
-  $('#exDel').onclick = async () => { if (!confirm('حذف هذا المصروف؟')) return; try { await mutateExp(L => L.filter(y => y.id !== x.id)); $('#exDlg').close(); } catch (e) { alert('لم يُحذف: ' + (e.code || e.message)); } };
+  $('#exDel').onclick = async () => { if (!confirm('حذف هذا المصروف؟')) return; try { await mutateExp(L => L.filter(y => y.id !== x.id)); audit('المصاريف', 'حذف', x.cat + ' — ' + money(+x.amount, x.cur), [], x); $('#exDlg').close(); } catch (e) { alert('لم يُحذف: ' + (e.code || e.message)); } };
+}
+
+// ---------- change history (سجل التغييرات): every edit made from this page, with who, when, old and new value ----------
+// One Firestore doc per day (snapshot/hist-YYYY-MM-DD). New entries are added with arrayUnion, so nothing already logged is ever rewritten.
+// Deleted records are copied whole into their entry, so a delete never loses the data.
+const HIST_AREAS = ['ملف Excel', 'الإيصالات', 'الفواتير', 'مواعيد الأقساط', 'ديون المدرسة', 'خطة السداد', 'النقد المتوفر', 'الفصل الثاني', 'الطلبات', 'المصاريف', 'النسخ الاحتياطي'];
+const hv = v => v == null || v === '' || v === false ? '' : v === true ? 'نعم' : v instanceof Date ? iso(v) : typeof v === 'object' ? JSON.stringify(v) : String(v);
+// the fields that differ between two versions of a record, with readable labels
+function diffRec(a, b, labels) {
+  a = a || {}; b = b || {};
+  return Object.entries(labels).map(([k, f]) => ({ f, old: hv(a[k]), new: hv(b[k]) })).filter(c => c.old !== c.new);
+}
+const plainCopy = x => JSON.parse(JSON.stringify(x, (k, v) => v instanceof Date ? iso(v) : v));
+async function audit(area, action, target, changes = [], deleted = null) {
+  try {
+    const at = new Date(), e = { at: at.toISOString(), by: (auth.currentUser && auth.currentUser.email) || '', area, action, target: String(target || ''), changes: changes.slice(0, 40) };
+    if (deleted) e.deleted = plainCopy(deleted);
+    await setDoc(doc(db, 'snapshot', 'hist-' + iso(at)), { items: arrayUnion(e) }, { merge: true });
+    if (HIST) HIST.unshift(e);
+  } catch (err) { console.warn('history not saved', err); }
+}
+// Excel edits: every successful write (payments, student edits, debts, undo) is logged with the cell, old and new value.
+// writeCells itself is unchanged; this only wraps it.
+{ const orig = writeCells; writeCells = async changes => { await orig(changes);
+  const sheets = [...new Set(changes.map(c => c.sheet))].join('، ');
+  audit('ملف Excel', 'تعديل', sheets, changes.map(c => ({ f: c.label + ' (' + c.ref + ')', old: hv(c.old), new: hv(c.val) }))); }; }
+let HIST = null, histF = { days: 30, area: 'all', q: '' };
+async function loadHist(days) {
+  const out = [];
+  const docs = await Promise.all([...Array(days).keys()].map(i => getDoc(doc(db, 'snapshot', 'hist-' + iso(new Date(Date.now() - i * 864e5)))).catch(() => null)));
+  docs.forEach(d => { if (d && d.exists()) out.push(...(d.data().items || [])); });
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+function histKpis() {
+  const L = HIST || [], t = todayStr(), wk = iso(new Date(Date.now() - 6 * 864e5));
+  $('#kpis').innerHTML = kpi('تغييرات اليوم', L.filter(e => e.at.slice(0, 10) === t).length, '') + kpi('آخر 7 أيام', L.filter(e => e.at.slice(0, 10) >= wk).length, '') +
+    kpi('حذف (آخر ' + histF.days + ' يوماً)', L.filter(e => e.action === 'حذف').length, 'البيانات المحذوفة محفوظة في السجل', L.some(e => e.action === 'حذف') ? 'red' : '') +
+    kpi('من عدّل', [...new Set(L.map(e => (e.by || '—').split('@')[0]))].length, [...new Set(L.map(e => (e.by || '—').split('@')[0]))].slice(0, 3).join('، '));
+}
+async function vHist() {
+  $('#view').innerHTML = '<p class="mut">جارٍ تحميل السجل…</p>';
+  if (!HIST || HIST._days !== histF.days) { try { HIST = await loadHist(histF.days); HIST._days = histF.days; } catch (e) { $('#view').innerHTML = '<p class="mut">تعذّر تحميل السجل.</p>'; return; } if (mode !== 'hist') return; histKpis(); }
+  const q = histF.q.trim(), when = s => { const d = new Date(s); return d.toLocaleDateString('en-GB') + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+  const L = HIST.filter(e => (histF.area === 'all' || e.area === histF.area) && (!q || JSON.stringify(e).includes(q)));
+  const ch = e => (e.changes || []).map(c => `<div><span class="mut">${esc(c.f)}:</span> ${c.old ? `<s class="mut">${esc(c.old)}</s> ← ` : ''}<b>${esc(c.new) || '<span class="mut">فارغ</span>'}</b></div>`).join('')
+    + (e.deleted ? `<details><summary class="mut">البيانات المحذوفة</summary><div dir="auto" style="font-size:12px">${Object.entries(e.deleted).filter(([k, v]) => v !== '' && v != null && k !== 'id').map(([k, v]) => `${esc(k)}: ${esc(typeof v === 'object' ? JSON.stringify(v) : v)}`).join('<br>')}</div></details>` : '');
+  $('#view').innerHTML = `<p class="mut">كل تعديل يتم من هذه الصفحة يُسجَّل هنا تلقائياً: من، ومتى، والقيمة القديمة والجديدة. لا يمكن تعديل السجل أو حذفه من الموقع، والسجلات المحذوفة تبقى محفوظة فيه. يبدأ السجل من يوم تفعيله (1 يناير 2027).</p>
+  <div class="row"><select id="hD"><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يوماً</option><option value="90">آخر 90 يوماً</option></select>
+  <select id="hA"><option value="all">كل الأقسام</option>${HIST_AREAS.map(a => `<option>${esc(a)}</option>`).join('')}</select>
+  <input type="search" id="hQ" placeholder="بحث باسم أو مبلغ" value="${esc(histF.q)}"></div>
+  <div class="mut" style="margin-bottom:6px">${L.length} تغيير</div>
+  <div class="scroll"><table><tr><th>متى</th><th>من</th><th>القسم</th><th>العملية</th><th>على</th><th>التفاصيل</th></tr>
+  ${L.slice(0, 500).map(e => `<tr><td class="n" style="font-size:12.5px">${when(e.at)}</td><td dir="auto" style="font-size:12.5px">${esc((e.by || '—').split('@')[0])}</td><td>${esc(e.area)}</td><td>${e.action === 'حذف' ? '<span class="pill unpaid">حذف</span>' : esc(e.action)}</td><td>${esc(e.target)}</td><td style="font-size:12.5px;min-width:220px">${ch(e)}</td></tr>`).join('') || '<tr><td colspan="6" class="mut">لا توجد تغييرات مسجّلة في هذه الفترة.</td></tr>'}</table></div>`;
+  $('#hD').value = String(histF.days); $('#hA').value = histF.area;
+  $('#hD').onchange = e => { histF.days = +e.target.value; vHist(); };
+  $('#hA').onchange = e => { histF.area = e.target.value; vHist(); };
+  $('#hQ').oninput = e => { histF.q = e.target.value; clearTimeout(window._hq); window._hq = setTimeout(() => { vHist().then(() => { const i = $('#hQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }); }, 300); };
 }
 
 // ---------- salaries ----------
