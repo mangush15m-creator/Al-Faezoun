@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.ico">
 <link rel="manifest" href="manifest.json">
 <style>
-:root{--g:#0f3d2e;--g2:#1b6b4f;--gold:#c9a227;--bg:#f4f6f5;--tx:#1d2b26;--mut:#6b7c75;--red:#c0392b;--bd:#e1e7e4}
+:root{--g:#0f3d2e;--g2:#1b6b4f;--gold:#c9a227;--bg:#f4f6f5;--tx:#1d2b26;--mut:#6b7c75;--red:#b42318;--bd:#e1e7e4}
 *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
 .layout{display:flex;direction:ltr;min-height:100vh}
 aside{direction:rtl;width:210px;flex:none;background:var(--g);color:#fff;padding:14px 10px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
@@ -33,6 +33,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:8px;bor
 #gate{max-width:420px;margin:80px auto;text-align:center}
 @media(max-width:760px){.layout{flex-direction:column}aside{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap}aside .brand,aside .sp{display:none}aside a,aside button{width:auto;flex:1;text-align:center;padding:9px 6px;font-size:13px}table{font-size:12.5px}}
 </style>
+<link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
 <div id="gate"><div class="card"><h2>جارٍ التحقق من الصلاحية…</h2><p class="mut" id="gateMsg"></p></div></div>
@@ -40,9 +41,12 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:8px;bor
 <div class="layout">
  <aside>
   <div class="brand">🏫 مدرسة الفائزون</div>
-  <a href="dashboard.html">💰 المالية والطلاب</a>
+  <a href="dashboard.html#home">🏠 الرئيسية</a>
+  <a href="dashboard.html#fin">💰 المالية والطلاب</a>
   <a href="dashboard.html#sal">👥 الرواتب</a>
   <a href="dashboard.html#sd">🏦 ديون المدرسة</a>
+  <a href="dashboard.html#exp">💸 المصاريف</a>
+  <a href="dashboard.html#req">📋 الطلبات</a>
   <a href="invoices.html" class="on">🧾 أرشيف الفواتير</a>
   <div class="sp"></div>
   <button id="btnOut">⎋ تسجيل الخروج</button>
