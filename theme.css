@@ -85,3 +85,4 @@ h2 .cnt{background:var(--red);color:#fff;border-radius:999px;font-size:12px;padd
  .hello h2{font-size:15px}
 }
 @media print{.qa,.att button,#btnBackup{display:none!important}.kpi,.card{box-shadow:none}tr:nth-child(even)>td{background:none}}
+#stWarn:empty{display:none}
