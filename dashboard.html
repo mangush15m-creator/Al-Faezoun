@@ -86,6 +86,7 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
    <button data-m="hist">🕘 سجل التغييرات</button>
   </div>
   <a href="invoices.html">🧾 أرشيف الفواتير</a>
+  <a href="student-files.html">🗂 ملفات الطلاب</a>
   <div class="sp"></div>
   <button id="btnBackup" title="تنزيل نسخة من كل بيانات الموقع">💾 نسخة احتياطية</button>
   <div class="small" id="stamp"></div>
@@ -196,7 +197,7 @@ dialog .btns{display:flex;gap:8px;margin-top:14px}dialog .btns button{flex:1;pad
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, getDocs, addDoc, deleteDoc, collection, runTransaction, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, getDocs, addDoc, deleteDoc, collection, runTransaction, serverTimestamp, arrayUnion, query, where, documentId } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { MS } from "./ms-config.js";
 import { parseWorkbook, parseAllSalaries, parseDate, parsePayroll, payKey } from "./finance-parse.js?v=31";
@@ -1385,7 +1386,9 @@ async function runBackup(btn) {
   const out = { school: 'alfaezoun', madeAt: new Date().toISOString(), by: (auth.currentUser && auth.currentUser.email) || '', collections: {}, errors: {} };
   const grab = async (name, sub) => {
     const rows = [];
-    for (const d of (await getDocs(collection(db, name))).docs) {
+    // student files (snapshot/sf-…) are left out: they are the scanned papers themselves and would make the backup huge; their list (sfidx) stays in
+    const all = name === 'snapshot' ? [...(await getDocs(query(collection(db, name), where(documentId(), '<', 'sf-')))).docs, ...(await getDocs(query(collection(db, name), where(documentId(), '>=', 'sf.')))).docs] : (await getDocs(collection(db, name))).docs;
+    for (const d of all) {
       const r = { id: d.id, data: d.data() };
       if (sub) { try { r[sub] = (await getDocs(collection(db, name, d.id, sub))).docs.map(c => ({ id: c.id, data: c.data() })); } catch (e) { r[sub + 'Error'] = e.code || e.message; } }
       rows.push(r);

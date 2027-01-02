@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f3d2e">
+<title>ملفات الطلاب — مدرسة الفائزون</title>
+<link rel="icon" href="favicon.ico">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--g:#0f3d2e;--g2:#1b6b4f;--gold:#c9a227;--bg:#f4f6f5;--tx:#1d2b26;--mut:#6b7c75;--red:#b42318;--amb:#b7791f;--grn:#1e7a4a;--bd:#e1e7e4}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
+.layout{display:flex;direction:ltr;min-height:100vh}
+aside{direction:rtl;width:210px;flex:none;background:var(--g);color:#fff;padding:14px 10px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+aside .brand{font-weight:700;font-size:15px;padding:6px 8px 12px;border-bottom:1px solid rgba(255,255,255,.18);margin-bottom:6px}
+aside a,aside button{display:block;width:100%;text-align:right;color:#fff;background:transparent;border:0;border-radius:10px;padding:11px 12px;font:inherit;font-size:14.5px;cursor:pointer;text-decoration:none}
+aside a:hover,aside button:hover{background:rgba(255,255,255,.1)}aside a.on{background:#fff;color:var(--g);font-weight:700}aside .sp{flex:1}
+.content{direction:rtl;flex:1;min-width:0}
+.top{display:flex;gap:8px;align-items:center;padding:12px 16px;background:#fff;border-bottom:1px solid var(--bd)}.top h1{font-size:17px;margin:0;flex:1;color:var(--g)}
+main{max-width:1180px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 10px;color:var(--g)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:12px 14px}
+.kpi small{color:var(--mut);display:block;margin-bottom:4px}.kpi b{font-size:22px;direction:ltr;display:inline-block}.kpi em{display:block;font-style:normal;color:var(--mut);font-size:12px;margin-top:2px}
+.kpi.red b{color:var(--red)}.kpi.grn b{color:var(--grn)}.kpi.amb b{color:var(--amb)}
+label{display:block;font-size:12.5px;color:var(--mut);margin-bottom:3px}
+input,select,button.b{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:#fff;width:100%}
+button.b{width:auto;cursor:pointer;white-space:nowrap}button.b.pri{background:var(--g);color:#fff;border-color:var(--g)}button.b.del{color:var(--red)}button.b:disabled{opacity:.55;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right;vertical-align:middle}th{background:#eef3f1;color:var(--g)}
+.grp td{background:#f7faf8;font-weight:700;color:var(--g)}
+.tag{font-size:12px;border-radius:6px;padding:1px 8px;background:#eef3f1;white-space:nowrap}
+.ok{color:var(--grn);font-weight:700}.no{color:var(--red)}.amb{color:var(--amb)}
+.msg{padding:11px;border-radius:10px;background:#e8f6ee;border:1px solid #a9dfbf;margin-bottom:12px;font-size:14px}.msg.err{background:#fdecea;border-color:#f5b7b1}.msg.warn{background:#fff8e1;border-color:#f1d98a}
+.hide{display:none!important}.mut{color:var(--mut)}.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:end}
+#gate{max-width:420px;margin:80px auto;text-align:center}
+dialog{border:0;border-radius:14px;padding:0;width:min(860px,96vw);max-height:92vh;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(10,30,22,.45)}
+.dh{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:#fff;z-index:2}.dh h2{margin:0;flex:1}
+.db{padding:14px 16px;overflow:auto;max-height:calc(92vh - 60px)}
+.up{background:#f7faf8;border:1px dashed #b9cfc5;border-radius:12px;padding:12px;margin-bottom:14px}
+.ftype{margin:12px 0 4px;font-weight:700;color:var(--g);font-size:14px}
+.chk{display:flex;gap:6px;align-items:center;font-size:13.5px;color:var(--tx)}.chk input{width:auto}
+.peers{max-height:160px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:6px 10px;background:#fff;margin-top:6px}
+.bar{height:8px;border-radius:6px;background:#e6ece9;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--g2)}
+@media(max-width:760px){.layout{flex-direction:column}aside{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap}aside .brand,aside .sp{display:none}aside a,aside button{width:auto;flex:1;text-align:center;padding:9px 6px;font-size:13px}table{font-size:12.5px}}
+</style>
+<link rel="stylesheet" href="theme.css?v=2">
+</head>
+<body>
+<div id="gate"><div class="card"><h2>جارٍ التحقق من الصلاحية…</h2><p class="mut" id="gateMsg"></p></div></div>
+<div id="app" class="hide">
+<div class="layout">
+ <aside>
+  <div class="brand">🏫 مدرسة الفائزون</div>
+  <a href="dashboard.html#home">🏠 الرئيسية</a>
+  <a href="dashboard.html#fin">💰 المالية والطلاب</a>
+  <a href="dashboard.html#sal">👥 الرواتب</a>
+  <a href="dashboard.html#sd">🏦 ديون المدرسة</a>
+  <a href="dashboard.html#exp">💸 المصاريف</a>
+  <a href="dashboard.html#req">📋 الطلبات</a>
+  <a href="dashboard.html#hist">🕘 سجل التغييرات</a>
+  <a href="invoices.html">🧾 أرشيف الفواتير</a>
+  <a href="student-files.html" class="on">🗂 ملفات الطلاب</a>
+  <div class="sp"></div>
+  <button id="btnOut">⎋ تسجيل الخروج</button>
+ </aside>
+ <div class="content">
+  <div class="top"><h1>🗂 ملفات الطلاب</h1><span class="mut" id="src" style="font-size:12.5px"></span></div>
+  <main>
+   <div id="notice"></div>
+   <div class="grid" id="kpis"></div>
+   <div class="card">
+    <h2>الطلاب <span class="tag" id="cnt"></span></h2>
+    <div class="row">
+     <div style="flex:2;min-width:170px"><label>بحث</label><input type="search" id="q" placeholder="اسم الطالب أو ولي الأمر أو الجهة"></div>
+     <div style="flex:1;min-width:130px"><label>النوع</label><select id="fc"><option value="all">الكل</option><option value="private">طلاب خاص</option><option value="company">طلاب الشركات</option><option value="attache">طلاب الملحقية</option><option value="gone">ليسوا في القائمة الحالية</option></select></div>
+     <div style="flex:1;min-width:130px"><label>الجهة</label><select id="fg"><option value="all">كل الجهات</option></select></div>
+     <div style="flex:1;min-width:150px"><label>عرض</label><select id="fm"><option value="all">الكل</option><option value="nopass">بدون جواز سفر</option><option value="nocert">بدون شهادة</option><option value="nosup">بدون رسالة دعم</option><option value="none">بدون أي ملف</option><option value="some">لديهم ملفات</option></select></div>
+    </div>
+    <div style="overflow:auto"><table><thead><tr><th>الطالب</th><th>الصف</th><th>جواز السفر</th><th>الشهادات</th><th>رسالة الدعم</th><th>كل الملفات</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+   </div>
+  </main>
+ </div>
+</div>
+</div>
+
+<dialog id="dlg">
+ <div class="dh"><h2 id="dT"></h2><button class="b" id="dZip">⬇ تنزيل الكل (ZIP)</button><button class="b" id="dX">✕</button></div>
+ <div class="db">
+  <div class="mut" id="dSub" style="margin-bottom:10px"></div>
+  <div class="up" id="dUp">
+   <div class="row" style="margin-bottom:6px">
+    <div style="flex:1;min-width:170px"><label>نوع الملف</label><select id="uType"></select></div>
+    <div style="flex:1;min-width:170px"><label>وصف (اختياري)</label><input id="uLabel" placeholder="مثال: شهادة الصف السادس 2025"></div>
+   </div>
+   <div class="row" style="margin-bottom:6px">
+    <input type="file" id="uFiles" multiple accept="image/*,.pdf,.doc,.docx,.xlsx" style="flex:1;min-width:200px">
+    <button class="b pri" id="uGo">⬆ رفع</button>
+   </div>
+   <div id="uPeers" class="hide">
+    <label class="chk"><input type="checkbox" id="uPeerAll"> نفس الرسالة تشمل طلاباً آخرين من نفس الجهة</label>
+    <div class="peers hide" id="uPeerList"></div>
+   </div>
+   <div class="mut" style="font-size:12px;margin-top:6px">يمكنك اختيار عدة ملفات معاً، أو تصوير الورقة بالهاتف. الصور الكبيرة تُصغَّر قليلاً لتوفير المساحة وتبقى واضحة للقراءة. الحد الأقصى للملف الواحد 15 MB.</div>
+  </div>
+  <div id="dList"></div>
+ </div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, runTransaction, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+// ---------------------------------------------------------------------------
+// Student files. Everything is kept in Firestore «snapshot», which only signed-in
+// dashboard users (admin, viewer) can read and only the admin can change
+// (see firestore.rules). Nothing is public and nothing is stored in this repo.
+//   snapshot/sfidx            list: { people:{key:{name,cat,group,grade,parent}}, files:{fid:{type,label,name,mime,size,parts,at,by,students:[key]}} }
+//   snapshot/sf-<fid>-<nnn>   the file itself, base64 in pieces
+// The student list comes from the dashboard's saved copy of the Excel file (read only).
+// ---------------------------------------------------------------------------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const CHUNK = 700000;             // base64 characters per Firestore document (limit ~1 MB)
+const MAXB = 15 * 1048576;        // 15 MB per file after shrinking
+const FREE = 1024 * 1048576;      // Firestore free storage (1 GiB), shared with the rest of the site
+const CAT = { private: 'خاص', company: 'شركة', attache: 'ملحقية' };
+const TYPES = [
+  ['passport', '🛂 جواز السفر'], ['residence', '🪪 الإقامة / الكيملك'], ['photo', '🖼 صورة شخصية'], ['birth', '📜 شهادة الميلاد'],
+  ['cert', '🎓 الشهادة الحالية'], ['prevcert', '📚 شهادات سابقة'], ['equiv', '📑 المعادلة / الدنكلك'], ['support', '✉️ رسالة الدعم'], ['other', '📎 أخرى'],
+];
+const TNAME = Object.fromEntries(TYPES);
+const sponsored = p => p && (p.cat === 'company' || p.cat === 'attache');
+
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+let VIEWER = true, STU = [], IDX = { people: {}, files: {} }, CUR = null;
+$('#btnOut').onclick = async () => { await signOut(auth); location.replace('staff.html'); };
+onAuthStateChanged(auth, async user => {
+  if (!user) { location.replace('staff.html'); return; }
+  try {
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    if (snap.exists() && ['admin', 'viewer'].includes(snap.data().role)) {
+      VIEWER = snap.data().role === 'viewer';
+      if (VIEWER) { const st = document.createElement('style'); st.textContent = '.del,#dUp{display:none!important}'; document.head.appendChild(st); }
+      $('#gate').classList.add('hide'); $('#app').classList.remove('hide'); load();
+    } else { $('#gateMsg').textContent = 'هذه الصفحة للإدارة فقط.'; setTimeout(() => location.replace('staff.html'), 1500); }
+  } catch (e) { $('#gateMsg').textContent = 'تعذّر التحقق: ' + (e.code || e.message); }
+});
+function notice(t, cls = '') { $('#notice').innerHTML = t ? `<div class="msg ${cls}">${t}</div>` : ''; }
+const me = () => (auth.currentUser && auth.currentUser.email) || '';
+
+// ---------- names → one key per student ----------
+const norm = s => String(s || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
+function assignKeys(list) {
+  const count = {}; list.forEach(s => { const k = norm(s.name); count[k] = (count[k] || 0) + 1; });
+  list.forEach(s => { const k = norm(s.name); s.key = count[k] > 1 ? k + ' # ' + norm(s.parent || s.group || s.cat) : k; });
+}
+
+// ---------- load ----------
+async function loadStudents() {
+  const m = await getDoc(doc(db, 'snapshot', 'meta')); if (!m.exists()) return null;
+  let s = ''; for (let i = 0; i < m.data().n; i++) s += (await getDoc(doc(db, 'snapshot', 'p' + i))).data().t;
+  const d = JSON.parse(s);
+  $('#src').textContent = 'قائمة الطلاب من آخر نسخة محفوظة من ملف Excel · ' + String(m.data().at || '').slice(0, 16).replace('T', ' ');
+  return (d.students || []).map(x => ({ name: x.name, cat: x.cat, group: x.group, grade: x.grade, parent: x.parent, fileNo: x.fileNo, excelSupport: !!x.support }));
+}
+async function loadIdx() { const x = await getDoc(doc(db, 'snapshot', 'sfidx')); IDX = x.exists() ? { people: {}, files: {}, ...x.data() } : { people: {}, files: {} }; }
+async function load() {
+  notice('جارٍ التحميل…', 'warn');
+  try {
+    const [st] = await Promise.all([loadStudents(), loadIdx()]);
+    if (!st) { notice('لا توجد قائمة طلاب محفوظة بعد. افتح لوحة الإدارة واضغط «🔄 تحديث» مرة واحدة، ثم ارجع لهذه الصفحة.', 'warn'); STU = []; }
+    else { STU = st; assignKeys(STU); notice(''); }
+    fillGroups(); draw();
+    const h = decodeURIComponent(location.hash.slice(1)); if (h) { const p = people().find(x => x.key === h || norm(x.name) === norm(h)); if (p) openStudent(p.key); }
+  } catch (e) { notice('تعذّر التحميل: ' + esc(e.code || e.message), 'err'); }
+}
+
+// students in the Excel list + anyone who still has files but left the list
+function people() {
+  const L = STU.map(s => ({ ...s, gone: false })), have = new Set(L.map(s => s.key));
+  for (const [k, p] of Object.entries(IDX.people || {})) if (!have.has(k) && filesOf(k).length) L.push({ ...p, key: k, gone: true });
+  return L;
+}
+const filesOf = key => Object.entries(IDX.files || {}).filter(([, f]) => (f.students || []).includes(key)).map(([id, f]) => ({ id, ...f }));
+const has = (key, t) => filesOf(key).some(f => f.type === t);
+const fmtB = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+
+function fillGroups() {
+  const cur = $('#fg').value, gs = [...new Set(people().filter(p => p.cat !== 'private').map(p => p.group).filter(g => g && g !== '—'))].sort();
+  $('#fg').innerHTML = '<option value="all">كل الجهات</option>' + gs.map(g => `<option ${g === cur ? 'selected' : ''}>${esc(g)}</option>`).join('');
+}
+function supCell(p) {
+  if (!sponsored(p)) return '<span class="mut">—</span>';
+  if (has(p.key, 'support')) return '<span class="ok">✓ مرفوعة</span>';
+  return p.excelSupport ? '<span class="amb" title="مكتوب في Excel أنها وصلت، لكن لم تُرفع نسختها هنا">وصلت (غير مرفوعة)</span>' : '<span class="no">✗</span>';
+}
+function draw() {
+  const P = people(), q = norm($('#q').value), fc = $('#fc').value, fg = $('#fg').value, fm = $('#fm').value;
+  // KPIs
+  const cur = P.filter(p => !p.gone), sp = cur.filter(sponsored), files = Object.values(IDX.files || {});
+  const bytes = files.reduce((a, f) => a + (f.stored || f.size || 0), 0);
+  $('#kpis').innerHTML = [
+    ['الطلاب', cur.length, `${cur.filter(p => filesOf(p.key).length).length} لديهم ملفات`],
+    ['جواز السفر', cur.filter(p => has(p.key, 'passport')).length + ' / ' + cur.length, 'مرفوع', cur.every(p => has(p.key, 'passport')) && cur.length ? 'grn' : 'amb'],
+    ['الشهادة الحالية', cur.filter(p => has(p.key, 'cert')).length + ' / ' + cur.length, 'مرفوعة', ''],
+    ['رسائل الدعم', sp.filter(p => has(p.key, 'support')).length + ' / ' + sp.length, 'طلاب الشركات والملحقية', sp.some(p => !has(p.key, 'support')) ? 'red' : 'grn'],
+    ['المساحة المستخدمة', fmtB(bytes), `${files.length} ملف · من حوالي 1 GB مجاناً`, bytes > FREE * 0.8 ? 'red' : ''],
+  ].map(([l, v, s, c]) => `<div class="kpi ${c || ''}"><small>${l}</small><b>${esc(v)}</b><em>${esc(s)}</em></div>`).join('');
+  // rows
+  const rows = P.filter(p => {
+    if (fc === 'gone' ? !p.gone : (fc !== 'all' && p.cat !== fc)) return false;
+    if (fg !== 'all' && p.group !== fg) return false;
+    if (q && !norm([p.name, p.parent, p.group, p.fileNo].join(' ')).includes(q)) return false;
+    const n = filesOf(p.key).length;
+    return fm === 'all' || (fm === 'nopass' && !has(p.key, 'passport')) || (fm === 'nocert' && !has(p.key, 'cert')) || (fm === 'nosup' && sponsored(p) && !has(p.key, 'support')) || (fm === 'none' && !n) || (fm === 'some' && n);
+  });
+  $('#cnt').textContent = rows.length;
+  const by = new Map(); rows.forEach(p => { const g = p.gone ? 'ليسوا في قائمة Excel الحالية' : p.cat === 'private' ? 'طلاب خاص' : (CAT[p.cat] + ' — ' + (p.group || '—')); (by.get(g) || by.set(g, []).get(g)).push(p); });
+  $('#tb').innerHTML = [...by.entries()].map(([g, L]) => `<tr class="grp"><td colspan="7">${esc(g)} (${L.length})</td></tr>` + L.map(p => {
+    const F = filesOf(p.key), certs = F.filter(f => f.type === 'cert' || f.type === 'prevcert').length;
+    return `<tr><td>${esc(p.name)}${p.parent ? `<div class="mut" style="font-size:12px">${esc(p.parent)}</div>` : ''}</td><td>${esc(p.grade || '')}</td>
+    <td>${has(p.key, 'passport') ? '<span class="ok">✓</span>' : '<span class="no">✗</span>'}</td><td>${certs ? `<span class="ok">${certs}</span>` : '<span class="no">✗</span>'}</td>
+    <td>${supCell(p)}</td><td>${F.length || '<span class="mut">0</span>'}</td><td><button class="b" data-k="${esc(p.key)}">📁 الملفات</button></td></tr>`;
+  }).join('')).join('') || '<tr><td colspan="7" class="mut">لا يوجد طلاب بهذا البحث.</td></tr>';
+}
+['#q', '#fc', '#fg', '#fm'].forEach(s => { $(s).oninput = draw; $(s).onchange = draw; });
+$('#tb').onclick = e => { const b = e.target.closest('button[data-k]'); if (b) openStudent(b.dataset.k); };
+
+// ---------- one student ----------
+const findP = key => people().find(p => p.key === key);
+function openStudent(key) {
+  const p = findP(key); if (!p) return; CUR = key;
+  $('#dT').textContent = '📁 ' + p.name;
+  $('#dSub').innerHTML = [p.cat ? (p.cat === 'private' ? 'طالب خاص' : CAT[p.cat] + ' — ' + esc(p.group || '')) : '', p.grade ? 'الصف: ' + esc(p.grade) : '', p.parent ? 'ولي الأمر: ' + esc(p.parent) : '', p.gone ? '<span class="amb">ليس في قائمة Excel الحالية</span>' : ''].filter(Boolean).join(' · ');
+  $('#uType').innerHTML = TYPES.filter(([t]) => t !== 'support' || sponsored(p)).map(([t, n]) => `<option value="${t}">${n}</option>`).join('');
+  $('#uLabel').value = ''; $('#uFiles').value = ''; $('#uPeerAll').checked = false;
+  syncPeers(); drawFiles();
+  if (!$('#dlg').open) $('#dlg').showModal();
+  history.replaceState(null, '', '#' + encodeURIComponent(key));
+}
+function peersOf(p) { return STU.filter(s => s.key !== p.key && s.cat === p.cat && s.group === p.group); }
+function syncPeers() {
+  const p = findP(CUR), isSup = $('#uType').value === 'support' && sponsored(p) && peersOf(p).length;
+  $('#uPeers').classList.toggle('hide', !isSup);
+  if (!isSup) return;
+  $('#uPeerList').innerHTML = peersOf(p).map(s => `<label class="chk"><input type="checkbox" data-peer="${esc(s.key)}"> ${esc(s.name)}${has(s.key, 'support') ? ' <span class="ok" style="font-size:12px">(لديه رسالة)</span>' : ''}</label>`).join('');
+  $('#uPeerList').classList.toggle('hide', !$('#uPeerAll').checked);
+}
+$('#uType').onchange = syncPeers;
+$('#uPeerAll').onchange = () => $('#uPeerList').classList.toggle('hide', !$('#uPeerAll').checked);
+function drawFiles() {
+  const F = filesOf(CUR);
+  if (!F.length) { $('#dList').innerHTML = '<div class="mut">لا توجد ملفات لهذا الطالب بعد.</div>'; $('#dZip').disabled = true; return; }
+  $('#dZip').disabled = false;
+  $('#dList').innerHTML = TYPES.map(([t, n]) => {
+    const L = F.filter(f => f.type === t).sort((a, b) => String(b.at).localeCompare(String(a.at))); if (!L.length) return '';
+    return `<div class="ftype">${n} (${L.length})</div><table><tbody>` + L.map(f => {
+      const others = (f.students || []).filter(k => k !== CUR).map(k => (findP(k) || IDX.people[k] || {}).name || k);
+      return `<tr><td>${esc(f.label || f.name)}${f.label ? `<div class="mut" style="font-size:12px">${esc(f.name)}</div>` : ''}${others.length ? `<div class="mut" style="font-size:12px">نفس الملف عند: ${esc(others.join('، '))}</div>` : ''}</td>
+      <td class="mut" style="font-size:12.5px;white-space:nowrap">${fmtB(f.size)} · ${esc(String(f.at || '').slice(0, 10))}</td>
+      <td style="white-space:nowrap;text-align:left"><button class="b" data-a="open" data-id="${f.id}">👁 عرض</button> <button class="b" data-a="dl" data-id="${f.id}">⬇</button> <button class="b del" data-a="rm" data-id="${f.id}">🗑</button></td></tr>`;
+    }).join('') + '</tbody></table>';
+  }).join('');
+}
+$('#dX').onclick = () => $('#dlg').close();
+$('#dlg').addEventListener('close', () => { CUR = null; history.replaceState(null, '', location.pathname); draw(); });
+
+// ---------- upload ----------
+const b64 = buf => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// big photos (phone pictures, scans) are scaled to 2200 px and saved as JPEG: still sharp for a passport, about 5-10× smaller
+async function shrink(file) {
+  const buf = await file.arrayBuffer();
+  if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) || file.size < 450 * 1024) return { buf, mime: file.type || 'application/octet-stream', name: file.name };
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    if (!blob || blob.size >= file.size) return { buf, mime: file.type, name: file.name };
+    return { buf: await blob.arrayBuffer(), mime: 'image/jpeg', name: file.name.replace(/\.[^.]+$/, '') + '.jpg' };
+  } catch (e) { return { buf, mime: file.type || 'application/octet-stream', name: file.name }; }
+}
+const personRec = p => ({ name: p.name || '', cat: p.cat || '', group: p.group || '', grade: p.grade || '', parent: p.parent || '' });
+$('#uGo').onclick = async () => {
+  if (VIEWER || !CUR) return;
+  const p = findP(CUR), files = [...$('#uFiles').files], type = $('#uType').value, label = $('#uLabel').value.trim();
+  if (!files.length) { alert('اختر ملفاً أولاً.'); return; }
+  const keys = [CUR]; if (type === 'support' && $('#uPeerAll').checked) $('#uPeerList').querySelectorAll('input[data-peer]:checked').forEach(i => keys.push(i.dataset.peer));
+  const btn = $('#uGo'); btn.disabled = true; let n = 0; const skipped = [];
+  try {
+    for (const file of files) {
+      btn.textContent = `جارٍ الرفع ${n + 1}/${files.length}…`;
+      const s = await shrink(file);
+      if (s.buf.byteLength > MAXB) { skipped.push(file.name + ' (أكبر من 15 MB)'); continue; }
+      const fid = newId(), data = b64(s.buf), parts = Math.max(1, Math.ceil(data.length / CHUNK));
+      for (let i = 0; i < parts; i++) await setDoc(doc(db, 'snapshot', `sf-${fid}-${String(i).padStart(3, '0')}`), { d: data.slice(i * CHUNK, (i + 1) * CHUNK) });
+      const meta = { type, label, name: s.name, mime: s.mime, size: s.buf.byteLength, stored: data.length, orig: file.size, parts, at: new Date().toISOString(), by: me(), students: keys };
+      await runTransaction(db, async tx => {
+        const ref = doc(db, 'snapshot', 'sfidx'), x = await tx.get(ref), d = x.exists() ? x.data() : {};
+        const people = { ...(d.people || {}) }; keys.forEach(k => { const q = findP(k); if (q) people[k] = personRec(q); });
+        tx.set(ref, { people, files: { ...(d.files || {}), [fid]: meta } });
+      });
+      await audit('ملفات الطلاب', 'رفع ملف', p.name, [{ f: TNAME[type].replace(/^\S+\s/, ''), old: '', new: (label ? label + ' — ' : '') + s.name + ' (' + fmtB(s.buf.byteLength) + ')' }, ...(keys.length > 1 ? [{ f: 'يشمل أيضاً', old: '', new: keys.slice(1).map(k => findP(k)?.name || k).join('، ') }] : [])]);
+      n++;
+    }
+    await loadIdx(); drawFiles(); syncPeers(); $('#uFiles').value = ''; $('#uLabel').value = '';
+    notice(`تم رفع ${n} ملف لـ ${esc(p.name)} ✓${skipped.length ? '<br>لم يُرفع: ' + esc(skipped.join('، ')) : ''}`, skipped.length ? 'warn' : '');
+  } catch (e) { alert('تعذّر الرفع: ' + (e.code || e.message)); await loadIdx().catch(() => {}); drawFiles(); }
+  finally { btn.disabled = false; btn.textContent = '⬆ رفع'; }
+};
+
+// ---------- open / download / delete ----------
+async function getBytes(fid) {
+  const f = IDX.files[fid]; let data = '';
+  for (let i = 0; i < f.parts; i++) { const x = await getDoc(doc(db, 'snapshot', `sf-${fid}-${String(i).padStart(3, '0')}`)); if (!x.exists()) throw new Error('جزء من الملف مفقود'); data += x.data().d; }
+  const bin = atob(data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+const getBlob = async fid => new Blob([await getBytes(fid)], { type: IDX.files[fid].mime || 'application/octet-stream' });
+const saveBlob = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+const safe = s => String(s || '').replace(/[\\/:*?"<>|]+/g, '_').trim();
+$('#dList').onclick = async e => {
+  const b = e.target.closest('button[data-a]'); if (!b || !CUR) return;
+  const fid = b.dataset.id, f = IDX.files[fid]; if (!f) return; const p = findP(CUR);
+  if (b.dataset.a === 'rm') {
+    if (VIEWER) return;
+    const others = (f.students || []).filter(k => k !== CUR);
+    if (!confirm(others.length ? `إزالة "${f.label || f.name}" من ملفات ${p.name}؟ (يبقى عند ${others.length} طالب آخر)` : `حذف "${f.label || f.name}" نهائياً؟`)) return;
+    try {
+      let gone = false;
+      await runTransaction(db, async tx => {
+        const ref = doc(db, 'snapshot', 'sfidx'), x = await tx.get(ref), d = x.exists() ? x.data() : {}, files = { ...(d.files || {}) }, cur = files[fid];
+        if (!cur) return; const left = (cur.students || []).filter(k => k !== CUR);
+        if (left.length) files[fid] = { ...cur, students: left }; else { delete files[fid]; gone = true; }
+        tx.set(ref, { people: d.people || {}, files });
+      });
+      if (gone) for (let i = 0; i < f.parts; i++) await deleteDoc(doc(db, 'snapshot', `sf-${fid}-${String(i).padStart(3, '0')}`)).catch(() => {});
+      await audit('ملفات الطلاب', gone ? 'حذف ملف' : 'إزالة ملف من طالب', p.name, [{ f: TNAME[f.type].replace(/^\S+\s/, ''), old: (f.label ? f.label + ' — ' : '') + f.name, new: '' }], { ...f, id: fid });
+      await loadIdx(); drawFiles();
+    } catch (err) { alert('لم يُحذف: ' + (err.code || err.message)); }
+    return;
+  }
+  const w = b.dataset.a === 'open' ? window.open('', '_blank') : null;
+  b.disabled = true;
+  try {
+    const blob = await getBlob(fid);
+    if (b.dataset.a === 'dl') saveBlob(blob, f.name);
+    else { const url = URL.createObjectURL(blob); if (w) w.location.href = url; else window.open(url, '_blank'); }
+  } catch (err) { if (w) w.close(); alert('تعذّر فتح الملف: ' + (err.code || err.message)); }
+  finally { b.disabled = false; }
+};
+$('#dZip').onclick = async () => {
+  if (!CUR) return; const p = findP(CUR), F = filesOf(CUR); if (!F.length) return;
+  const btn = $('#dZip'), t0 = btn.textContent; btn.disabled = true;
+  try {
+    const z = new JSZip(), used = {};
+    for (let i = 0; i < F.length; i++) {
+      btn.textContent = `جارٍ التجهيز ${i + 1}/${F.length}…`;
+      const f = F[i], folder = TNAME[f.type].replace(/^\S+\s/, '');
+      let nm = safe(f.label ? f.label + (f.name.match(/\.[^.]+$/) || [''])[0] : f.name) || 'file';
+      const k = folder + '/' + nm; if (used[k]) nm = nm.replace(/(\.[^.]+)?$/, `_${++used[k]}$1`); else used[k] = 1;
+      z.file(folder + '/' + nm, await getBytes(f.id));
+    }
+    saveBlob(await z.generateAsync({ type: 'blob' }), `ملفات_${safe(p.name)}.zip`);
+  } catch (err) { alert('تعذّر التجهيز: ' + (err.code || err.message)); }
+  finally { btn.disabled = false; btn.textContent = t0; }
+};
+
+// ---------- change history (same log as the dashboard: 🕘 سجل التغييرات) ----------
+async function audit(area, action, target, changes = [], deleted = null) {
+  try {
+    const at = new Date(), day = new Date(at.getTime() - at.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const e = { at: at.toISOString(), by: me(), area, action, target: String(target || ''), changes: changes.slice(0, 40) };
+    if (deleted) e.deleted = JSON.parse(JSON.stringify(deleted));
+    await setDoc(doc(db, 'snapshot', 'hist-' + day), { items: arrayUnion(e) }, { merge: true });
+  } catch (err) { console.warn('history not saved', err); }
+}
+</script>
+</body>
+</html>
