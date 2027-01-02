@@ -411,3 +411,51 @@ export function parseWorkbook(XLSX, wb) {
     salaries: sal, schoolDebts: sd,
   };
 }
+
+// ---------- payroll workbook (مرتبات): one sheet per month and group ----------
+// «شهر 11 (موظفين)» = employees, paid on the 7th; «شهر 11 (معلمين)» = teachers, paid on the 21st. A sheet with no group word counts as employees.
+// NAKIT / HAVALE are the amounts actually paid (the workbook's own colour guide says so); the net column is what was due.
+// Only reads the workbook. Nothing is written back.
+const AR_NAME = s => norm(String(s ?? '').replace(/[A-Za-z\u00c0-\u024f\u0130\u0131][A-Za-z\u00c0-\u024f\u0130\u0131'.\-]*/g, ' '));
+const LAT_NAME = s => norm((String(s ?? '').match(/[A-Za-z\u00c0-\u024f\u0130\u0131][A-Za-z\u00c0-\u024f\u0130\u0131'.\-]*/g) || []).join(' '));
+// same person in every month: Arabic letters only, common spelling variants folded
+export const payKey = s => AR_NAME(s).replace(/[\u064b-\u065f\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, '');
+const r2 = v => Math.round(v * 100) / 100;
+export function parsePayroll(XLSX, wb) {
+  let start = null;
+  for (const n of wb.SheetNames) { const a = (grid(XLSX, wb.Sheets[n])[0] || []).map(text).join(' ') + ' ' + n; const m = a.match(/(20\d\d)\s*[-–\/]\s*(20\d\d)/); if (m) { start = +m[1]; break; } }
+  if (!start) { const t = new Date(); start = t.getMonth() >= 7 ? t.getFullYear() : t.getFullYear() - 1; }
+  const out = [];
+  for (const name of wb.SheetNames) {
+    const rows = grid(XLSX, wb.Sheets[name]);
+    const hi = headerIndex(rows, x => x.includes('اسمالموظف'));
+    if (hi < 0) continue;
+    const mm = norm(name).match(/(\d{1,2})/); if (!mm) continue;
+    const mon = +mm[1]; if (mon < 1 || mon > 12) continue;
+    const year = mon >= 8 ? start : start + 1;
+    const group = /معلم/.test(name) ? 'tch' : 'emp';
+    const c = cols(rows[hi]);
+    const I = { name: c.find('اسمالموظف'), tr: c.find('ISIM', 'بالتركي'), job: c.find('الوظيفة'), ins: c.find('الضمان'), abs: c.find('خصمغياب'),
+      over: c.find('عملإضافي'), service: c.find('استقطاع'), bonus: c.find('مكافأة', 'مكافئة'), net: c.find('صافي'), cash: c.find('نقدي'), bank: c.find('حوالة'),
+      absDays: c.find('أيامالغياب'), late: c.find('دقائقالتأخير'), hours: c.find('ساعاتإضافية'), notes: c.find('ملاحظات') };
+    const baseCols = c.all(/الراتبالأساسي/);
+    const list = [];
+    for (let r = hi + 1; r < rows.length; r++) {
+      const row = rows[r] || [];
+      if (/الإجمالي|المجموع|توقيع/.test(text(row[0]))) break;
+      const raw = text(cell(row, I.name)); const lat = text(cell(row, I.tr));
+      const ar = AR_NAME(raw) || raw; if (!ar && !lat) continue;
+      const g = i => num(cell(row, i));
+      const bases = baseCols.map(g), base = bases.reduce((a, v) => a + (v || 0), 0), hasBase = bases.some(v => v != null);
+      let net = g(I.net); const cash = g(I.cash) || 0, bank = g(I.bank) || 0;
+      const flags = [];
+      if (net == null) { net = base; if (hasBase) flags.push('الصافي غير مكتوب في الملف (اعتبرته = الأساسي)'); }
+      if (cash + bank > net + 0.5) flags.push('المدفوع أكبر من الصافي في الملف');
+      list.push({ row: r + 1, name: ar || lat, nameTr: lat || LAT_NAME(raw), key: payKey(ar || lat) || norm(lat).toLowerCase(), job: text(cell(row, I.job)) || (group === 'tch' ? 'معلم' : ''),
+        base: r2(base), ins: g(I.ins) || 0, absDays: g(I.abs) || 0, overtime: g(I.over) || 0, service: r2(g(I.service) || 0), bonus: g(I.bonus) || 0,
+        net: r2(net), cash: r2(cash), bank: r2(bank), notes: text(cell(row, I.notes)), flags });
+    }
+    if (list.length) out.push({ sheet: name, group, month: year + '-' + String(mon).padStart(2, '0'), rows: list });
+  }
+  return out;
+}
