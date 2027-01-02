@@ -199,7 +199,7 @@ import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/fi
 import { getFirestore, doc, getDoc, setDoc, getDocs, addDoc, deleteDoc, collection, runTransaction, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { MS } from "./ms-config.js";
-import { parseWorkbook, parseAllSalaries, parseDate, parsePayroll, payKey } from "./finance-parse.js?v=30";
+import { parseWorkbook, parseAllSalaries, parseDate, parsePayroll, payKey } from "./finance-parse.js?v=31";
 
 const $ = s => document.querySelector(s);
 const fmt = n => n == null ? '—' : '$' + Math.round(n).toLocaleString('en');
@@ -228,7 +228,7 @@ let live = false; // true only when data came from OneDrive (so edits can be wri
 let SRC = { main: null, sal: null }; // {driveId,itemId,name}
 let undoStack = [];
 const TL = n => n == null ? '—' : '₺' + Math.round(n).toLocaleString('en');
-const TABS_SAL = [['s_month', 'الشهر'], ['s_owed', 'المتأخرات'], ['s_people', 'الموظفون والمعلمون'], ['s_import', 'استيراد من Excel']];
+const TABS_SAL = [['s_month', 'الشهر'], ['s_year', 'السنة كاملة'], ['s_owed', 'المتأخرات'], ['s_people', 'الرواتب الثابتة'], ['s_import', 'استيراد من Excel']];
 const TABS_SD = [['d_over', 'نظرة عامة'], ['d_list', 'قائمة الديون'], ['d_plan', 'خطة السداد'], ['d_cash', 'توقع السيولة (13 أسبوع)']];
 const TABS_REQ = [['r_open', 'المفتوحة'], ['r_done', 'المنجزة']];
 const TABS_FIN = [['overview', 'نظرة عامة'], ['students', 'الطلاب'], ['families', 'العائلات'], ['groups', 'الشركات والملحقية'], ['debts', 'الديون السابقة'], ['payments', 'آخر الدفعات'], ['checks', 'ملاحظات على البيانات']];
@@ -949,7 +949,7 @@ function renderTabs() {
   $('#tabs').innerHTML = TABS.map(([k, v]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${v}${k === 'checks' && D.checks.length ? ' (' + D.checks.length + ')' : ''}</button>`).join('');
   $('#tabs').onclick = e => { const k = e.target.dataset.k; if (k) { tab = k; renderTabs(); renderView(); } };
 }
-function renderView() { if (!D) return; ({ s_month: vSalMonth, s_owed: vSalOwed, s_people: vSalPeople, s_import: vSalImport, d_over: vSdOver, d_list: vSdList, d_plan: vSdPlan, d_cash: vCash, r_open: vReqOpen, r_done: vReqDone, home: vHome, hist: vHist, e_list: vExpList, e_sum: vExpSum, overview: vOverview, students: vStudents, families: vFamilies, groups: vGroups, debts: vDebts, payments: vPayments, checks: vChecks })[tab](); }
+function renderView() { if (!D) return; ({ s_month: vSalMonth, s_year: vSalYear, s_owed: vSalOwed, s_people: vSalPeople, s_import: vSalImport, d_over: vSdOver, d_list: vSdList, d_plan: vSdPlan, d_cash: vCash, r_open: vReqOpen, r_done: vReqDone, home: vHome, hist: vHist, e_list: vExpList, e_sum: vExpSum, overview: vOverview, students: vStudents, families: vFamilies, groups: vGroups, debts: vDebts, payments: vPayments, checks: vChecks })[tab](); }
 
 function vOverview() {
   const t = D.totals, P = t.private, L = t.log;
@@ -1324,7 +1324,7 @@ function vHome() {
   H.lateReq.forEach(r => add('red', `طلب متأخر: <b>${esc(r.what)}</b>${r.for ? ' — ' + esc(r.for) : ''} <span class="mut">(كان مطلوباً ${dmy(r.due)}${r.who ? '، طلبه ' + esc(r.who) : ''})</span>`, 'فتح الطلبات', 'req|r_open'));
   H.soonReq.forEach(r => add('amb', `طلب قريب: <b>${esc(r.what)}</b>${r.for ? ' — ' + esc(r.for) : ''} <span class="mut">(مطلوب ${dmy(r.due)})</span>`, 'فتح الطلبات', 'req|r_open'));
   if (PAY.people.length) { const O = owedList(); if (O.length) add('red', `رواتب لم تُدفع بعد يوم دفعها: <b>${O.length}</b> شخص، المجموع <b>${TL(O.reduce((a, x) => a + x.total, 0))}</b>`, 'المتأخرات', 'sal|s_owed');
-    ['emp', 'tch'].forEach(g => { const n = nextPay(g); if (n.day <= iso(new Date(Date.now() + 3 * 864e5)) && n.amt > 0) add('amb', `يوم رواتب ${GRPN[g]}: <b>${dmy(n.day)}</b> — ${TL(n.amt)}${n.made ? '' : ' <span class="mut">(الشهر لم يُنشأ بعد)</span>'}`, 'الرواتب', 'sal|s_month'); }); }
+    ['emp', 'tch'].forEach(g => { const n = nextPay(g); if (n.day <= iso(new Date(Date.now() + 3 * 864e5)) && n.amt > 0) add('amb', `يوم رواتب ${GRPN[g]}: <b>${dmy(n.day)}</b> — ${TL(n.amt)}`, 'الرواتب', 'sal|s_month'); }); }
   if (H.lateF.length) add('red', `<b>${H.lateF.length}</b> عائلة متأخرة عن موعد قسط، بمبلغ <b>${fmt(H.lateF.reduce((a, f) => a + f.plan.late, 0))}</b>`, 'عرض المتأخرين', 'fin|families|late');
   H.sdOver.forEach(x => add('red', `دين فات تاريخ استحقاقه: <b>${esc(x.who)}</b> — ${money(x.remaining, x.cur)} <span class="mut">(${dmy(iso(x.due))})</span>`, 'ديون المدرسة', 'sd|d_list'));
   H.cpSoon.forEach(c => add('amb', `دفعة مخططة خلال أسبوع: <b>${esc(c.who)}</b> — ${money(c.amount, c.cur)} <span class="mut">(${dmy(c.date)})</span>`, 'خطة السداد', 'sd|d_plan'));
@@ -1612,50 +1612,57 @@ async function openStatement(f) {
   if ($('#stDlg').open) $('#stWarn').innerHTML = warns.length ? '<b>للمراجعة قبل الإرسال (لا يظهر في الكشف):</b><br>' + warns.join('<br>') : '';
 }
 
-// ---------- salaries (الرواتب): staff list + what each person was due and was paid, month by month ----------
-// Kept in the site only (Firestore snapshot/payroll). The مرتبات workbook is only READ by «استيراد» and is never written.
-// Employees (الموظفون, معلم سيستم included) are paid on the 7th, teachers (المعلمون) on the 21st.
-// A month record per person: net = due that month, cash + bank = paid so far. Paid in full when cash + bank >= net.
-const PAYDAY = { emp: 7, tch: 21 }, GRPN = { emp: 'الموظفون', tch: 'المعلمون' };
-const PST = { paid: 'مدفوع', partial: 'جزئي', unpaid: 'لم يُدفع', none: 'بدون راتب' };
-const PMETH = { cash: 'نقداً', bank: 'حوالة', both: 'نقداً وحوالة' };
+// ---------- salaries (الرواتب) ----------
+// Each person has ONE standard monthly salary. Every month of the school year shows it by itself:
+// teachers October → June (paid on the 21st), employees October → September (paid on the 7th, معلم سيستم included).
+// A month only keeps its own record when something differs: its own amount, days absent, received or not, a note.
+// Kept in the site only (Firestore snapshot/payroll). The مرتبات workbook is only READ by «استيراد» and never written.
+const PAYDAY = { emp: 7, tch: 21 }, GRPN = { emp: 'الموظفون', tch: 'المعلمون' }, LASTM = { emp: 9, tch: 6 }, FIRSTM = 10;
 let PAY = { people: [], months: {} }, PAYERR = '', SALWB = null, salF = { grp: 'emp', ym: '', q: '', owed: 'all', pg: 'all' }, IMP = null;
 const pkey = (g, ym) => g + '|' + ym;
 const payDay = (g, ym) => ym + '-' + String(PAYDAY[g]).padStart(2, '0');
 const nextYm = ym => { let [y, m] = ym.split('-').map(Number); m++; if (m > 12) { m = 1; y++; } return y + '-' + String(m).padStart(2, '0'); };
-const ymTitle = (g, ym) => `شهر ${+ym.slice(5)} — ${monthName(ym)}`;
+const ymTitle = ym => `شهر ${+ym.slice(5)} — ${monthName(ym)}`;
+const mShort = ym => new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleDateString('ar', { month: 'short' });
 const r2p = v => Math.round((+v || 0) * 100) / 100;
 const byId = id => PAY.people.find(p => p.id === id);
 const me = () => (auth.currentUser && auth.currentUser.email) || '';
-function entSt(e) {
-  const net = +e.net || 0, paid = (+e.cash || 0) + (+e.bank || 0), rem = r2p(net - paid);
-  return { net, paid, rem, st: net <= 0 && paid <= 0 ? 'none' : rem <= 0.5 ? 'paid' : paid > 0 ? 'partial' : 'unpaid' };
+const schoolStart = () => PAY.start || (d => d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1)(new Date());
+const storedMonths = g => Object.keys(PAY.months).filter(k => k.startsWith(g + '|')).map(k => k.slice(4));
+function yearMonths(g) {
+  const s = schoolStart(), end = (s + 1) + '-' + String(LASTM[g]).padStart(2, '0'), out = new Set(storedMonths(g));
+  for (let ym = s + '-' + String(FIRSTM).padStart(2, '0'); ym <= end; ym = nextYm(ym)) out.add(ym);
+  return [...out].sort();
 }
-const payMonths = g => Object.keys(PAY.months).filter(k => k.startsWith(g + '|')).map(k => k.slice(4)).sort();
+const entOf = (g, ym, id) => ((PAY.months[pkey(g, ym)] || {}).e || {})[id];
+// records made by the first version of this page have cash / bank instead of «paid»
+const isPaid = e => !e ? false : e.paid != null ? !!e.paid : (+e.cash || 0) + (+e.bank || 0) > 0 && (+e.cash || 0) + (+e.bank || 0) >= (+e.net || 0) - 0.5;
+function cellOf(p, g, ym) {
+  const e = entOf(g, ym, p.id) || null, own = !!(e && e.net != null && e.net !== '');
+  return { e, own, amt: own ? +e.net : (+p.salary || 0), days: e ? +(e.abs ?? (e.x && e.x.abs) ?? 0) || 0 : 0, paid: isPaid(e), date: (e && e.date) || '', note: (e && e.note) || '', flag: (e && e.flag) || '' };
+}
+const inMonth = (p, g, ym) => !!entOf(g, ym, p.id) || (p.group === g && p.active !== false && (!p.from || ym >= p.from));
+const monthPeople = (g, ym) => PAY.people.filter(p => inMonth(p, g, ym));
 async function loadPay() {
   try { const x = await getDoc(doc(db, 'snapshot', 'payroll')); PAY = x.exists() ? x.data() : { people: [], months: {} }; PAY.people = PAY.people || []; PAY.months = PAY.months || {}; PAYERR = ''; }
   catch (e) { console.warn(e); PAYERR = e.code || e.message; }
   if (D && (mode === 'sal' || mode === 'home')) renderAll();
 }
 // read, change and write in one transaction, so two open tabs never erase each other's edits
-async function mutatePay(fn) {
+async function mutatePay(fn, redraw = true) {
   const ref = doc(db, 'snapshot', 'payroll');
   PAY = await runTransaction(db, async tx => {
     const x = await tx.get(ref), cur = x.exists() ? x.data() : {}; cur.people = cur.people || []; cur.months = cur.months || {};
     const next = fn(JSON.parse(JSON.stringify(cur))); next.at = new Date().toISOString(); next.by = me(); tx.set(ref, next); return next;
   });
-  renderAll();
+  if (redraw) renderAll();
 }
-// everything not paid whose pay day has passed, per person (plus what they were owed before these months)
+// months whose pay day has passed and that were not received, per person (plus what they were owed before these months)
 function owedList() {
   const t = todayStr();
   return PAY.people.map(p => {
     const M = [];
-    for (const [k, m] of Object.entries(PAY.months)) {
-      const e = m.e && m.e[p.id]; if (!e) continue;
-      const g = k.slice(0, 3), ym = k.slice(4), s = entSt(e);
-      if (s.rem > 0.5 && payDay(g, ym) <= t) M.push({ k, g, ym, ...s });
-    }
+    ['emp', 'tch'].forEach(g => yearMonths(g).forEach(ym => { if (payDay(g, ym) > t || !inMonth(p, g, ym)) return; const c = cellOf(p, g, ym); if (!c.paid && c.amt > 0) M.push({ g, ym, rem: c.amt, days: c.days }); }));
     M.sort((a, b) => a.ym.localeCompare(b.ym));
     const old = +p.oldOwed || 0;
     return { p, M, old, total: r2p(M.reduce((a, x) => a + x.rem, 0) + old) };
@@ -1663,244 +1670,231 @@ function owedList() {
 }
 function nextPay(g) {
   const t = todayStr(); let ym = t.slice(0, 7); if (payDay(g, ym) < t) ym = nextYm(ym);
-  const m = PAY.months[pkey(g, ym)];
-  const amt = m ? Object.values(m.e || {}).reduce((a, e) => a + entSt(e).rem, 0) : PAY.people.filter(p => p.group === g && p.active !== false).reduce((a, p) => a + (+p.salary || 0), 0);
-  return { ym, day: payDay(g, ym), amt, made: !!m };
+  const L = monthPeople(g, ym).map(p => cellOf(p, g, ym)).filter(c => !c.paid);
+  return { ym, day: payDay(g, ym), amt: L.reduce((a, c) => a + c.amt, 0), n: L.length, made: true };
 }
 function salKpis() {
   if (!PAY.people.length) { $('#kpis').innerHTML = ''; return; }
   const O = owedList(), tot = O.reduce((a, x) => a + x.total, 0), two = O.filter(x => x.M.length + (x.old > 0 ? 1 : 0) >= 2).length;
-  const np = g => { const n = nextPay(g); return kpi(`يوم رواتب ${GRPN[g]} القادم`, dmy(n.day), `${TL(n.amt)}${n.made ? ' متبقٍ' : ' (من الرواتب الحالية)'}`); };
+  const np = g => { const n = nextPay(g); return kpi(`رواتب ${GRPN[g]} القادمة`, dmy(n.day), `${TL(n.amt)} · ${n.n} شخص`); };
   $('#kpis').innerHTML = np('emp') + np('tch') +
-    kpi('رواتب مستحقة لم تُدفع', TL(tot), `${O.length} شخص فات يوم دفعه`, tot ? 'red' : 'grn') +
-    kpi('لهم شهران أو أكثر', two, 'شخص', two ? 'red' : '') +
-    kpi('العدد', PAY.people.filter(p => p.active !== false).length, `موظفون ${PAY.people.filter(p => p.group === 'emp' && p.active !== false).length} · معلمون ${PAY.people.filter(p => p.group === 'tch' && p.active !== false).length}`);
+    kpi('فات يوم دفعها ولم تُستلم', TL(tot), `${O.length} شخص`, tot ? 'red' : 'grn') + kpi('لهم شهران أو أكثر', two, 'شخص', two ? 'red' : '') +
+    kpi('الرواتب الشهرية الثابتة', TL(PAY.people.filter(p => p.active !== false).reduce((a, p) => a + (+p.salary || 0), 0)), `موظفون ${PAY.people.filter(p => p.group === 'emp' && p.active !== false).length} · معلمون ${PAY.people.filter(p => p.group === 'tch' && p.active !== false).length}`);
 }
 const salEmpty = () => `<div class="empty">لا توجد بيانات رواتب في الموقع بعد.${VIEWER ? '' : '<br><button class="pri" data-go-imp style="margin-top:10px">📥 استيراد من ملف الرواتب</button>'}</div>`;
-function wireEmpty() { const b = $('#view').querySelector('[data-go-imp]'); if (b) b.onclick = () => { tab = 's_import'; renderTabs(); renderView(); }; }
-const grpBar = () => `<div class="row">${['emp', 'tch'].map(g => `<button class="payb ${salF.grp === g ? 'pri' : ''}" data-grp="${g}" style="${salF.grp === g ? 'background:var(--g);color:#fff' : ''}">${g === 'emp' ? '👔' : '📚'} ${GRPN[g]} — يوم ${PAYDAY[g]}</button>`).join('')}</div>`;
-const stPill = s => `<span class="pill ${s === 'none' ? 'nofee' : s}">${PST[s]}</span>`;
+function guardSal() {
+  if (PAYERR) { $('#view').innerHTML = `<div class="msg err">تعذّر قراءة بيانات الرواتب: ${esc(PAYERR)}</div>`; return false; }
+  if (!PAY.people.length) { $('#view').innerHTML = salEmpty(); const b = $('#view').querySelector('[data-go-imp]'); if (b) b.onclick = () => { tab = 's_import'; renderTabs(); renderView(); }; return false; }
+  return true;
+}
+const grpBar = () => `<div class="row">${['emp', 'tch'].map(g => `<button class="payb" data-grp="${g}" style="${salF.grp === g ? 'background:var(--g);color:#fff' : ''}">${g === 'emp' ? '👔' : '📚'} ${GRPN[g]} — يوم ${PAYDAY[g]}</button>`).join('')}</div>`;
+const wireGrp = redraw => $('#view').querySelectorAll('[data-grp]').forEach(b => b.onclick = () => { salF.grp = b.dataset.grp; salF.ym = ''; redraw(); salKpis(); });
+const AUD_E = { net: 'الراتب', abs: 'أيام الغياب', paid: 'استلم', date: 'تاريخ الاستلام', note: 'ملاحظة' };
 
-// ----- month page -----
+// ----- one month: name, salary, days absent, received -----
 function vSalMonth() {
-  if (PAYERR) { $('#view').innerHTML = `<div class="msg err">تعذّر قراءة بيانات الرواتب: ${esc(PAYERR)}</div>`; return; }
-  if (!PAY.people.length) { $('#view').innerHTML = salEmpty(); wireEmpty(); return; }
-  const g = salF.grp, months = payMonths(g);
-  if (!months.includes(salF.ym)) salF.ym = months.filter(m => payDay(g, m) <= todayStr()).pop() || months[months.length - 1] || '';
-  const ym = salF.ym, m = PAY.months[pkey(g, ym)], q = salF.q.trim();
-  const rows = m ? Object.entries(m.e || {}).map(([id, e]) => ({ id, e, p: byId(id) || { name: '؟', job: '' }, s: entSt(e) })) : [];
-  rows.sort((a, b) => (a.e.x && b.e.x ? (a.e.x.row || 0) - (b.e.x.row || 0) : 0) || a.p.name.localeCompare(b.p.name, 'ar'));
-  const shown = rows.filter(r => !q || (r.p.name + ' ' + (r.p.nameTr || '') + ' ' + (r.p.job || '')).toLowerCase().includes(q.toLowerCase()));
-  const T = shown.reduce((a, r) => ({ net: a.net + r.s.net, cash: a.cash + (+r.e.cash || 0), bank: a.bank + (+r.e.bank || 0), rem: a.rem + Math.max(r.s.rem, 0) }), { net: 0, cash: 0, bank: 0, rem: 0 });
-  const cnt = k => rows.filter(r => r.s.st === k).length, past = ym && payDay(g, ym) <= todayStr();
-  $('#view').innerHTML = grpBar() + `<div class="row">
-   ${months.length ? `<label>الشهر: <select id="pyM">${[...months].reverse().map(x => `<option value="${x}" ${x === ym ? 'selected' : ''}>${esc(ymTitle(g, x))}</option>`).join('')}</select></label>` : ''}
-   ${VIEWER ? '' : `<button class="payb" id="pyNew">➕ شهر جديد (${esc(monthName(months.length ? nextYm(months[months.length - 1]) : todayStr().slice(0, 7)))})</button>`}
+  if (!guardSal()) return;
+  const g = salF.grp, months = yearMonths(g), t = todayStr();
+  if (!months.includes(salF.ym)) salF.ym = months.filter(m => payDay(g, m) <= t).pop() || months[0];
+  const ym = salF.ym, q = salF.q.trim().toLowerCase();
+  const L = monthPeople(g, ym).map(p => ({ p, c: cellOf(p, g, ym) }))
+    .sort((a, b) => ((a.c.e && a.c.e.x && a.c.e.x.row) || 999) - ((b.c.e && b.c.e.x && b.c.e.x.row) || 999) || a.p.name.localeCompare(b.p.name, 'ar'))
+    .filter(r => !q || (r.p.name + ' ' + (r.p.nameTr || '') + ' ' + (r.p.job || '')).toLowerCase().includes(q));
+  const dis = VIEWER ? 'disabled' : '';
+  $('#view').innerHTML = grpBar() + `<div class="row"><label>الشهر: <select id="pyM">${months.map(x => `<option value="${x}" ${x === ym ? 'selected' : ''}>${esc(ymTitle(x))}${payDay(g, x) > t ? '' : ' ✓'}</option>`).join('')}</select></label>
    <input type="search" id="pyQ" placeholder="بحث بالاسم أو الوظيفة" value="${esc(salF.q)}"></div>
-  ${m ? `<div class="msg">${esc(GRPN[g])} · يُدفع يوم <b>${dmy(payDay(g, ym))}</b>${past ? '' : ' (لم يأتِ بعد)'} · مدفوع ${cnt('paid')} · جزئي ${cnt('partial')} · لم يُدفع <b>${cnt('unpaid')}</b>${m.sheet ? ` · <span class="mut">من ورقة «${esc(m.sheet.trim())}»</span>` : ''}</div>
-  <div class="scroll"><table><thead><tr><th>الاسم</th><th>الوظيفة</th><th class="n">المستحق</th><th class="n">نقداً</th><th class="n">حوالة</th><th class="n">المتبقي</th><th>الحالة</th><th>ملاحظة</th><th></th></tr></thead><tbody>
-  ${shown.map(r => `<tr data-pe="${esc(r.id)}" class="${VIEWER ? '' : 'ed'}"><td>${esc(r.p.name)}${r.p.nameTr ? `<div class="mut" style="font-size:11.5px" dir="ltr">${esc(r.p.nameTr)}</div>` : ''}</td><td>${esc(r.p.job || '')}</td>
-   <td class="n">${TL(r.s.net)}</td><td class="n">${+r.e.cash ? TL(r.e.cash) : '—'}</td><td class="n">${+r.e.bank ? TL(r.e.bank) : '—'}</td>
-   <td class="n">${r.s.rem > 0.5 ? `<b style="color:var(--red)">${TL(r.s.rem)}</b>` : r.s.rem < -0.5 ? `<span style="color:var(--amb)" title="دُفع أكثر من المستحق">+${TL(-r.s.rem)}</span>` : '—'}</td>
-   <td>${stPill(r.s.st)}${r.e.date ? `<div class="mut" style="font-size:11.5px">${dmy(r.e.date)}</div>` : ''}</td>
-   <td style="font-size:12px">${r.e.flag ? `<span style="color:var(--amb)">⚠ ${esc(r.e.flag)}</span> ` : ''}${esc(r.e.note || '')}</td>
-   <td>${!VIEWER && r.s.rem > 0.5 ? `<button class="payb" data-qp="${esc(r.id)}">✓ استلم</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="mut">لا أحد.</td></tr>'}
-  ${shown.length ? `<tr><td colspan="2"><b>المجموع (${shown.length})</b></td><td class="n"><b>${TL(T.net)}</b></td><td class="n"><b>${TL(T.cash)}</b></td><td class="n"><b>${TL(T.bank)}</b></td><td class="n"><b style="color:var(--red)">${T.rem ? TL(T.rem) : '—'}</b></td><td colspan="3"></td></tr>` : ''}
-  </tbody></table></div>
-  ${VIEWER ? '' : '<p class="mut" style="font-size:12px">اضغط على أي سطر لتعديل المستحق أو المدفوع. «✓ استلم» يسجّل أن الشخص استلم كل المتبقي اليوم. كل تعديل يُحفظ في الموقع ويظهر في سجل التغييرات، ولا يتغير ملف Excel.</p>'}`
-  : `<div class="empty">لا يوجد شهر مسجّل لـ${esc(GRPN[g])} بعد.</div>`}`;
-  $('#view').querySelectorAll('[data-grp]').forEach(b => b.onclick = () => { salF.grp = b.dataset.grp; salF.ym = ''; renderAll(); });
-  if ($('#pyM')) $('#pyM').onchange = e => { salF.ym = e.target.value; vSalMonth(); };
-  $('#pyQ').oninput = e => { salF.q = e.target.value; const p = e.target.selectionStart; vSalMonth(); const i = $('#pyQ'); i.focus(); i.setSelectionRange(p, p); };
-  if ($('#pyNew')) $('#pyNew').onclick = () => newPayMonth(g);
-  const tb = $('#view').querySelector('tbody');
-  if (tb) tb.onclick = e => {
-    const qb = e.target.closest('[data-qp]'); if (qb) { quickPaid(g, ym, qb.dataset.qp); return; }
-    const tr = e.target.closest('tr[data-pe]'); if (tr && !VIEWER) editEntry(g, ym, tr.dataset.pe);
+  <div class="msg">${esc(GRPN[g])} · يوم الدفع <b>${dmy(payDay(g, ym))}</b>${payDay(g, ym) > t ? ' (لم يأتِ بعد)' : ''} · <span id="pySum"></span></div>
+  <div class="scroll"><table><thead><tr><th>الاسم</th><th>الوظيفة</th><th class="n">الراتب</th><th class="n">أيام الغياب</th><th>استلم</th><th>ملاحظة</th></tr></thead><tbody>
+  ${L.map(({ p, c }) => `<tr data-pe="${esc(p.id)}"><td>${esc(p.name)}${p.nameTr ? `<div class="mut" style="font-size:11.5px" dir="ltr">${esc(p.nameTr)}</div>` : ''}${c.flag ? `<div style="color:var(--amb);font-size:11.5px">⚠ ${esc(c.flag)}</div>` : ''}</td><td>${esc(p.job || '')}</td>
+   <td class="n"><input data-f="net" type="number" step="any" ${dis} style="width:105px;${c.own && c.amt !== (+p.salary || 0) ? 'font-weight:700' : ''}" value="${c.amt || ''}" placeholder="0" title="الراتب الثابت ${TL(+p.salary || 0)}"></td>
+   <td class="n"><input data-f="abs" type="number" step="any" min="0" ${dis} style="width:64px" value="${c.days || ''}" placeholder="0"></td>
+   <td style="white-space:nowrap"><label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input data-f="paid" type="checkbox" ${dis} style="width:auto" ${c.paid ? 'checked' : ''}><span class="mut" style="font-size:11.5px">${c.paid ? (c.date ? dmy(c.date) : 'نعم') : ''}</span></label></td>
+   <td><input data-f="note" type="text" ${dis} style="min-width:120px" value="${esc(c.note)}"></td></tr>`).join('') || '<tr><td colspan="6" class="mut">لا أحد.</td></tr>'}
+  </tbody><tfoot id="pyFoot"></tfoot></table></div>
+  ${VIEWER ? '' : '<p class="mut" style="font-size:12px">اكتب مباشرة وسيُحفظ وحده. الراتب يأتي من «الراتب الثابت» لكل شخص؛ إذا كتبت رقماً آخر هنا يتغيّر لهذا الشهر فقط. كل تعديل يظهر في سجل التغييرات، ولا يتغيّر ملف Excel.</p>'}`;
+  const foot = () => { const C = L.map(r => cellOf(r.p, g, ym)), amt = C.reduce((a, c) => a + c.amt, 0), un = C.filter(c => !c.paid && c.amt > 0), days = C.reduce((a, c) => a + c.days, 0);
+    $('#pyFoot').innerHTML = L.length ? `<tr><td colspan="2"><b>المجموع (${L.length})</b></td><td class="n"><b>${TL(amt)}</b></td><td class="n"><b>${days || '—'}</b></td><td colspan="2"><b>${C.length - un.length}</b> استلم · <b style="color:var(--red)">${un.length}</b> لم يستلم (${TL(un.reduce((a, c) => a + c.amt, 0))})</td></tr>` : '';
+    $('#pySum').innerHTML = `استلم ${C.length - un.length} من ${C.length}${un.length ? ` · متبقٍ <b>${TL(un.reduce((a, c) => a + c.amt, 0))}</b>` : ''}`; };
+  foot();
+  wireGrp(vSalMonth);
+  $('#pyM').onchange = e => { salF.ym = e.target.value; vSalMonth(); };
+  $('#pyQ').oninput = e => { salF.q = e.target.value; const pos = e.target.selectionStart; vSalMonth(); const i = $('#pyQ'); i.focus(); i.setSelectionRange(pos, pos); };
+  $('#view').querySelector('tbody').onchange = async e => {
+    const f = e.target.dataset.f, tr = e.target.closest('tr[data-pe]'); if (!f || !tr || VIEWER) return;
+    const id = tr.dataset.pe, p = byId(id), v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    e.target.disabled = true;
+    try { await saveCell(g, ym, id, f, v); foot(); salKpis(); if (f === 'paid') { const c = cellOf(p, g, ym); tr.querySelector('[data-f="paid"]').nextElementSibling.textContent = c.paid ? dmy(c.date) : ''; } if (f === 'net') e.target.style.fontWeight = cellOf(p, g, ym).amt !== (+p.salary || 0) ? '700' : ''; }
+    catch (err) { alert('لم يُحفظ: ' + (err.code || err.message)); vSalMonth(); }
+    finally { e.target.disabled = false; }
   };
 }
-const AUD_E = { net: 'المستحق', cash: 'نقداً', bank: 'حوالة', date: 'تاريخ الدفع', note: 'ملاحظة' };
-async function saveEntry(g, ym, id, rec, action) {
-  const k = pkey(g, ym), p = byId(id), old = (PAY.months[k] && PAY.months[k].e && PAY.months[k].e[id]) || null;
-  await mutatePay(c => { const m = c.months[k] || (c.months[k] = { e: {} }); m.e = m.e || {}; if (rec) m.e[id] = rec; else delete m.e[id]; return c; });
-  audit('الرواتب', action, `${p ? p.name : id} — ${GRPN[g]} ${ymTitle(g, ym)}`, rec ? diffRec(old || {}, rec, AUD_E) : [], rec ? null : old);
+// one field of one person's month. A salary equal to the standard one is not stored, so it keeps following the standard salary.
+async function saveCell(g, ym, id, f, v) {
+  const p = byId(id), old = entOf(g, ym, id) || {}, c = cellOf(p, g, ym), rec = { ...old };
+  if (f === 'net') { if (v === '' || r2p(v) === r2p(p.salary) && !old.paid) delete rec.net; else rec.net = r2p(v); }
+  else if (f === 'abs') { rec.abs = r2p(v); }
+  else if (f === 'paid') { rec.paid = !!v; if (v) { rec.date = todayStr(); if (rec.net == null) rec.net = c.amt; } else delete rec.date; delete rec.cash; delete rec.bank; }
+  else if (f === 'note') rec.note = String(v).trim();
+  rec.edited = true; rec.by = me();
+  const before = { net: c.amt, abs: c.days || '', paid: c.paid, date: c.date, note: c.note }, after = { ...before, [f]: f === 'net' ? (rec.net ?? (+p.salary || 0)) : f === 'abs' ? rec.abs || '' : rec[f] }; if (f === 'paid') after.date = rec.date || '';
+  await mutatePay(cur => { const k = pkey(g, ym), m = cur.months[k] || (cur.months[k] = { e: {} }); m.e = m.e || {}; m.e[id] = rec; return cur; }, false);
+  audit('الرواتب', f === 'paid' ? (v ? 'تسجيل استلام' : 'إلغاء استلام') : 'تعديل', `${p.name} — ${GRPN[g]} ${ymTitle(ym)}`, diffRec(before, after, AUD_E));
 }
-function quickPaid(g, ym, id) {
-  const e = PAY.months[pkey(g, ym)].e[id], p = byId(id) || {}, s = entSt(e);
-  if (!confirm(`تسجيل أن ${p.name} استلم ${TL(s.rem)} عن ${ymTitle(g, ym)}؟`)) return;
-  const inBank = p.method === 'bank' || (p.method !== 'cash' && (+e.bank || 0) > (+e.cash || 0));
-  const rec = { ...e, [inBank ? 'bank' : 'cash']: r2p((+e[inBank ? 'bank' : 'cash'] || 0) + s.rem), date: todayStr(), edited: true, by: me() };
-  saveEntry(g, ym, id, rec, 'تسجيل استلام').then(() => notice(`تم: ${esc(p.name)} استلم ${TL(s.rem)} ✓`, 'ok')).catch(err => alert('لم يُحفظ: ' + (err.code || err.message)));
-}
-function pyForm(title, html, onOk, delLabel, onDel) {
-  $('#pyT').textContent = title; $('#pyB').innerHTML = html;
-  $('#pyDel').classList.toggle('hide', !onDel); $('#pyDel').textContent = delLabel || '';
-  $('#pyDlg').showModal(); $('#pyX').onclick = () => $('#pyDlg').close();
-  $('#pyOk').onclick = async () => { $('#pyOk').disabled = true; try { if (await onOk() !== false) $('#pyDlg').close(); } catch (err) { alert('لم يُحفظ: ' + (err.code || err.message)); } finally { $('#pyOk').disabled = false; } };
-  $('#pyDel').onclick = async () => { try { if (await onDel() !== false) $('#pyDlg').close(); } catch (err) { alert('لم يُحذف: ' + (err.code || err.message)); } };
-}
-const numIn = (id, label, v) => `<label>${label}<input id="${id}" type="number" step="any" inputmode="decimal" value="${v == null || v === '' ? '' : +v}"></label>`;
-function editEntry(g, ym, id) {
-  const e = PAY.months[pkey(g, ym)].e[id], p = byId(id) || { name: id }, x = e.x || {};
-  const info = x.base != null ? `<div class="mut" style="font-size:12.5px">من ملف Excel: الأساسي ${TL(x.base)}${x.overtime ? ' · إضافي ' + TL(x.overtime) : ''}${x.bonus ? ' · مكافأة ' + TL(x.bonus) : ''}${x.service ? ' · استقطاع ' + TL(x.service) : ''}${x.abs ? ' · غياب ' + x.abs + ' يوم' : ''}</div>` : '';
-  pyForm(`${p.name} — ${ymTitle(g, ym)}`, `${info}${e.flag ? `<div class="msg">⚠ ${esc(e.flag)}</div>` : ''}
-   ${numIn('peNet', 'المستحق هذا الشهر (الصافي)', e.net)}
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${numIn('peCash', 'استلم نقداً', e.cash)}${numIn('peBank', 'استلم حوالة', e.bank)}</div>
-   <div class="row" style="margin:4px 0"><button class="payb" id="peAll">✓ استلم كل المستحق</button><button class="payb" id="peNone">✗ لم يستلم شيئاً</button></div>
-   <label>تاريخ الاستلام<input id="peDate" type="date" value="${esc(e.date || '')}"></label>
-   <label>ملاحظة<input id="peNote" type="text" value="${esc(e.note || '')}"></label>
-   ${e.flag ? '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="peFlag" style="width:auto"> راجعتُ الملاحظة ⚠ (أخفِها)</label>' : ''}`,
-  async () => {
-    const rec = { ...e, net: r2p($('#peNet').value), cash: r2p($('#peCash').value), bank: r2p($('#peBank').value), date: $('#peDate').value, note: $('#peNote').value.trim(), edited: true, by: me() };
-    if ($('#peFlag') && $('#peFlag').checked) rec.flag = '';
-    if (rec.cash + rec.bank > 0 && !rec.date) rec.date = todayStr();
-    if (!diffRec(e, rec, { ...AUD_E, flag: 'ملاحظة الملف' }).length) return;
-    await saveEntry(g, ym, id, rec, 'تعديل'); notice('تم الحفظ ✓', 'ok');
-  }, '🗑 إزالة من هذا الشهر', async () => { if (!confirm(`إزالة ${p.name} من ${ymTitle(g, ym)}؟ (لا يُحذف من القائمة، فقط من هذا الشهر)`)) return false; await saveEntry(g, ym, id, null, 'إزالة من الشهر'); });
-  $('#peAll').onclick = () => { const net = +$('#peNet').value || 0, c = +$('#peCash').value || 0, b = +$('#peBank').value || 0, rest = r2p(net - c - b); if (rest > 0) { const inBank = p.method === 'bank' || (p.method !== 'cash' && b > c); $(inBank ? '#peBank' : '#peCash').value = r2p((inBank ? b : c) + rest); } if (!$('#peDate').value) $('#peDate').value = todayStr(); };
-  $('#peNone').onclick = () => { $('#peCash').value = ''; $('#peBank').value = ''; $('#peDate').value = ''; };
-}
-async function newPayMonth(g) {
-  const months = payMonths(g), ym = months.length ? nextYm(months[months.length - 1]) : todayStr().slice(0, 7);
-  const L = PAY.people.filter(p => p.group === g && p.active !== false);
-  if (!L.length) { alert('لا يوجد أشخاص نشطون في ' + GRPN[g] + '.'); return; }
-  const tot = L.reduce((a, p) => a + (+p.salary || 0), 0);
-  if (!confirm(`إنشاء ${ymTitle(g, ym)} لـ${GRPN[g]} (يوم الدفع ${dmy(payDay(g, ym))}):\n${L.length} شخص، المجموع ${TL(tot)} حسب الرواتب الحالية.\nيمكنك تعديل أي مبلغ بعدها.`)) return;
-  try {
-    await mutatePay(c => { const k = pkey(g, ym); if (c.months[k]) return c; c.months[k] = { e: Object.fromEntries(c.people.filter(p => p.group === g && p.active !== false).map(p => [p.id, { net: +p.salary || 0, cash: 0, bank: 0, date: '', note: '', src: 'site' }])), made: todayStr(), by: me() }; return c; });
-    audit('الرواتب', 'إنشاء شهر', `${GRPN[g]} ${ymTitle(g, ym)}`, [{ f: 'العدد', old: '', new: String(L.length) }, { f: 'المجموع', old: '', new: TL(tot) }]);
-    salF.ym = ym; notice(`تم إنشاء ${esc(ymTitle(g, ym))} ✓`, 'ok');
-  } catch (e) { alert('لم يُنشأ: ' + (e.code || e.message)); }
+
+// ----- whole school year at a glance -----
+function vSalYear() {
+  if (!guardSal()) return;
+  const g = salF.grp, months = yearMonths(g), t = todayStr(), P = PAY.people.filter(p => months.some(ym => inMonth(p, g, ym)))
+    .sort((a, b) => (b.active !== false) - (a.active !== false) || (+b.salary || 0) - (+a.salary || 0));
+  const k = n => n >= 1000 ? (Math.round(n / 100) / 10).toLocaleString('en') + 'k' : Math.round(n).toLocaleString('en');
+  const tot = months.map(ym => P.reduce((a, p) => a + (inMonth(p, g, ym) ? cellOf(p, g, ym).amt : 0), 0));
+  $('#view').innerHTML = grpBar() + `<p class="mut" style="font-size:12.5px">كل شهر حتى ${esc(monthName(months[months.length - 1]))}. الأخضر = استلم، الأحمر = فات يوم الدفع ولم يستلم، الرمادي = لم يأتِ بعد. الرقم العريض = راتب خاص بذلك الشهر. اضغط أي خانة لفتح الشهر.</p>
+  <div class="scroll"><table style="font-size:12.5px"><thead><tr><th>الاسم</th><th class="n">الثابت</th>${months.map(ym => `<th class="n">${esc(mShort(ym))}</th>`).join('')}</tr></thead><tbody>
+  ${P.map(p => `<tr><td style="white-space:nowrap">${esc(p.name)}</td><td class="n"><b>${k(+p.salary || 0)}</b></td>${months.map(ym => { if (!inMonth(p, g, ym)) return '<td></td>'; const c = cellOf(p, g, ym), past = payDay(g, ym) <= t;
+    const bg = c.paid ? 'rgba(22,130,80,.14)' : past && c.amt > 0 ? 'rgba(180,35,24,.14)' : 'transparent';
+    return `<td class="n" data-ym="${ym}" style="cursor:pointer;background:${bg};${c.own && c.amt !== (+p.salary || 0) ? 'font-weight:700' : ''}" title="${esc(monthName(ym))}${c.days ? ' · غياب ' + c.days + ' يوم' : ''}">${c.amt ? k(c.amt) : '—'}${c.days ? `<sup style="color:var(--amb)">${c.days}</sup>` : ''}</td>`; }).join('')}</tr>`).join('')}
+  <tr><td colspan="2"><b>المجموع</b></td>${tot.map(v => `<td class="n"><b>${k(v)}</b></td>`).join('')}</tr></tbody></table></div>
+  <p class="mut" style="font-size:12px">مجموع السنة لـ${esc(GRPN[g])}: <b>${TL(tot.reduce((a, v) => a + v, 0))}</b></p>`;
+  wireGrp(vSalYear);
+  $('#view').querySelector('tbody').onclick = e => { const td = e.target.closest('[data-ym]'); if (td) { salF.ym = td.dataset.ym; tab = 's_month'; renderTabs(); renderView(); } };
 }
 
 // ----- who is still owed (المتأخرات) -----
 function vSalOwed() {
-  if (!PAY.people.length) { $('#view').innerHTML = salEmpty(); wireEmpty(); return; }
-  const all = owedList(), O = all.filter(x => salF.owed === 'all' || x.M.length + (x.old > 0 ? 1 : 0) >= 2), tot = O.reduce((a, x) => a + x.total, 0);
-  const flagged = []; for (const [k, m] of Object.entries(PAY.months)) for (const [id, e] of Object.entries(m.e || {})) if (e.flag) flagged.push({ k, id, e });
-  $('#view').innerHTML = `<div class="row"><select id="owF"><option value="all">كل من له مبلغ لم يستلمه</option><option value="2">شهران أو أكثر</option></select></div>
-  <p class="mut">كل شهر فات يوم دفعه ولم يُدفع كاملاً، لكل شخص. «قبل هذه الأشهر» = ما له من فترات سابقة غير موجودة في الموقع، تكتبه أنت.</p>
-  <div class="scroll"><table><thead><tr><th>الاسم</th><th>المجموعة</th><th>الأشهر غير المدفوعة</th><th class="n">قبل هذه الأشهر</th><th class="n">المجموع</th></tr></thead><tbody>
+  if (!guardSal()) return;
+  const O = owedList().filter(x => salF.owed === 'all' || x.M.length + (x.old > 0 ? 1 : 0) >= 2), tot = O.reduce((a, x) => a + x.total, 0);
+  $('#view').innerHTML = `<div class="row"><select id="owF"><option value="all">كل من له راتب لم يستلمه</option><option value="2">شهران أو أكثر</option></select></div>
+  <p class="mut">كل شهر فات يوم دفعه ولم يُعلَّم «استلم». «قبل هذه الأشهر» = ما له من فترات سابقة، تكتبه أنت.</p>
+  <div class="scroll"><table><thead><tr><th>الاسم</th><th>المجموعة</th><th>الأشهر التي لم يستلمها</th><th class="n">قبل هذه الأشهر</th><th class="n">المجموع</th></tr></thead><tbody>
   ${O.map(x => `<tr data-ow="${esc(x.p.id)}" class="${VIEWER ? '' : 'ed'}"><td>${esc(x.p.name)}<div class="mut" style="font-size:11.5px">${esc(x.p.job || '')}</div></td><td>${esc(GRPN[x.p.group] || '')}</td>
-   <td style="font-size:12.5px">${x.M.map(mm => `${esc(monthName(mm.ym))}: <b>${TL(mm.rem)}</b>${mm.st === 'partial' ? ' <span class="mut">(جزئي)</span>' : ''}`).join('<br>') || '<span class="mut">—</span>'}</td>
+   <td style="font-size:12.5px">${x.M.map(mm => `${esc(monthName(mm.ym))}: <b>${TL(mm.rem)}</b>`).join('<br>') || '<span class="mut">—</span>'}</td>
    <td class="n">${x.old ? TL(x.old) : '—'}</td><td class="n"><b style="color:var(--red)">${TL(x.total)}</b><div class="mut" style="font-size:11.5px">${x.M.length} شهر</div></td></tr>`).join('') || '<tr><td colspan="5" class="mut">لا أحد له رواتب متأخرة 🎉</td></tr>'}
   ${O.length ? `<tr><td colspan="4"><b>المجموع (${O.length} شخص)</b></td><td class="n"><b style="color:var(--red)">${TL(tot)}</b></td></tr>` : ''}</tbody></table></div>
-  ${flagged.length ? `<h2 style="margin-top:16px">للمراجعة من ملف Excel (${flagged.length})</h2><ul class="chk">${flagged.map(f => { const p = byId(f.id) || {}; const s = entSt(f.e); return `<li>${esc(p.name || f.id)} — ${esc(GRPN[f.k.slice(0, 3)])} ${esc(monthName(f.k.slice(4)))}: <span style="color:var(--amb)">${esc(f.e.flag)}</span> <span class="mut">(المستحق ${TL(s.net)} · المدفوع ${TL(s.paid)})</span></li>`; }).join('')}</ul>` : ''}`;
+  ${VIEWER ? '' : '<p class="mut" style="font-size:12px">اضغط على شخص لتعديل كل أشهره والمتأخرات القديمة.</p>'}`;
   $('#owF').value = salF.owed; $('#owF').onchange = e => { salF.owed = e.target.value; vSalOwed(); };
-  const tb = $('#view').querySelector('tbody'); if (tb) tb.onclick = e => { const tr = e.target.closest('tr[data-ow]'); if (tr && !VIEWER) editOwed(tr.dataset.ow); };
+  $('#view').querySelector('tbody').onclick = e => { const tr = e.target.closest('tr[data-ow]'); if (tr && !VIEWER) editOwed(tr.dataset.ow); };
 }
-// every month of one person in one form: fix what was due and what was paid, and what is owed from before
+function pyForm(title, html, onOk) {
+  $('#pyT').textContent = title; $('#pyB').innerHTML = html; $('#pyDel').classList.add('hide');
+  $('#pyDlg').showModal(); $('#pyX').onclick = () => $('#pyDlg').close();
+  $('#pyOk').onclick = async () => { $('#pyOk').disabled = true; try { if (await onOk() !== false) $('#pyDlg').close(); } catch (err) { alert('لم يُحفظ: ' + (err.code || err.message)); } finally { $('#pyOk').disabled = false; } };
+}
+const numIn = (id, label, v) => `<label>${label}<input id="${id}" type="number" step="any" inputmode="decimal" value="${v == null || v === '' ? '' : +v}"></label>`;
+// every month up to now of one person in one form, plus what is owed from before
 function editOwed(id) {
   const p = byId(id); if (!p) return;
-  const L = Object.entries(PAY.months).filter(([, m]) => m.e && m.e[id]).map(([k, m]) => ({ k, g: k.slice(0, 3), ym: k.slice(4), e: m.e[id] })).sort((a, b) => a.ym.localeCompare(b.ym) || a.g.localeCompare(b.g));
-  pyForm(`${p.name} — كل الأشهر`, `<p class="mut" style="font-size:12.5px">اكتب ما استلمه فعلاً في كل شهر. المتبقي = المستحق − (نقداً + حوالة).</p>
-   <div class="scroll" style="max-height:50vh"><table><tr><th>الشهر</th><th>المستحق</th><th>نقداً</th><th>حوالة</th></tr>
-   ${L.map((r, i) => `<tr><td style="white-space:nowrap">${esc(monthName(r.ym))}<div class="mut" style="font-size:11px">${dmy(payDay(r.g, r.ym))}</div></td>${['net', 'cash', 'bank'].map(f => `<td><input data-ow="${i}" data-f="${f}" type="number" step="any" style="width:100px" value="${+r.e[f] || ''}"></td>`).join('')}</tr>`).join('') || '<tr><td colspan="4" class="mut">لا أشهر مسجّلة.</td></tr>'}</table></div>
+  const t = todayStr(), L = [];
+  ['emp', 'tch'].forEach(g => yearMonths(g).forEach(ym => { if (payDay(g, ym) <= t && inMonth(p, g, ym)) L.push({ g, ym, c: cellOf(p, g, ym) }); }));
+  L.sort((a, b) => a.ym.localeCompare(b.ym));
+  pyForm(`${p.name} — الأشهر حتى اليوم`, `<div class="scroll" style="max-height:50vh"><table><tr><th>الشهر</th><th>الراتب</th><th>أيام الغياب</th><th>استلم</th></tr>
+   ${L.map((r, i) => `<tr><td style="white-space:nowrap">${esc(monthName(r.ym))}<div class="mut" style="font-size:11px">${dmy(payDay(r.g, r.ym))}</div></td><td><input data-i="${i}" data-f="net" type="number" step="any" style="width:100px" value="${r.c.amt || ''}"></td><td><input data-i="${i}" data-f="abs" type="number" step="any" style="width:60px" value="${r.c.days || ''}"></td><td><input data-i="${i}" data-f="paid" type="checkbox" style="width:auto" ${r.c.paid ? 'checked' : ''}></td></tr>`).join('') || '<tr><td colspan="4" class="mut">لا أشهر فات يوم دفعها.</td></tr>'}</table></div>
    ${numIn('owOld', 'مستحق له من قبل هذه الأشهر (متأخرات قديمة)', p.oldOwed || '')}
    <label>ملاحظة عن المتأخرات<input id="owNote" type="text" value="${esc(p.oldNote || '')}"></label>`,
   async () => {
-    const ch = [], upd = [];
-    L.forEach((r, i) => { const rec = { ...r.e }; ['net', 'cash', 'bank'].forEach(f => { rec[f] = r2p($('#pyB').querySelector(`[data-ow="${i}"][data-f="${f}"]`).value); });
-      const d = diffRec(r.e, rec, { net: 'المستحق', cash: 'نقداً', bank: 'حوالة' }); if (d.length) { if (rec.cash + rec.bank > (+r.e.cash || 0) + (+r.e.bank || 0) && !rec.date) rec.date = todayStr(); rec.edited = true; rec.by = me(); upd.push([r.k, rec]); d.forEach(c => ch.push({ ...c, f: monthName(r.ym) + ' — ' + c.f })); } });
+    const ch = [], upd = [], q = (i, f) => $('#pyB').querySelector(`[data-i="${i}"][data-f="${f}"]`);
+    L.forEach((r, i) => {
+      const net = r2p(q(i, 'net').value), abs = r2p(q(i, 'abs').value), paid = q(i, 'paid').checked;
+      const d = diffRec({ net: r.c.amt, abs: r.c.days || '', paid: r.c.paid }, { net, abs: abs || '', paid }, { net: 'الراتب', abs: 'أيام الغياب', paid: 'استلم' });
+      if (!d.length) return;
+      const rec = { ...(r.c.e || {}), abs, paid, edited: true, by: me() }; delete rec.cash; delete rec.bank;
+      if (net !== r2p(p.salary) || paid) rec.net = net; else delete rec.net;
+      if (paid && !r.c.paid) rec.date = todayStr(); if (!paid) delete rec.date;
+      upd.push([pkey(r.g, r.ym), rec]); d.forEach(c => ch.push({ ...c, f: monthName(r.ym) + ' — ' + c.f }));
+    });
     const old = r2p($('#owOld').value), note = $('#owNote').value.trim();
     if (old !== r2p(p.oldOwed)) ch.push({ f: 'متأخرات قديمة', old: hv(p.oldOwed), new: hv(old) });
     if (note !== (p.oldNote || '')) ch.push({ f: 'ملاحظة المتأخرات', old: p.oldNote || '', new: note });
     if (!ch.length) return;
-    await mutatePay(c => { upd.forEach(([k, rec]) => { c.months[k].e[id] = rec; }); const q = c.people.find(x => x.id === id); if (q) { q.oldOwed = old; q.oldNote = note; } return c; });
+    await mutatePay(c => { upd.forEach(([k, rec]) => { const m = c.months[k] || (c.months[k] = { e: {} }); m.e = m.e || {}; m.e[id] = rec; }); const x = c.people.find(y => y.id === id); if (x) { x.oldOwed = old; x.oldNote = note; } return c; });
     audit('الرواتب', 'تعديل المتأخرات', p.name, ch); notice('تم الحفظ ✓', 'ok');
   });
 }
 
-// ----- people (الموظفون والمعلمون) -----
+// ----- people and their standard salary -----
 function vSalPeople() {
-  if (!PAY.people.length && VIEWER) { $('#view').innerHTML = salEmpty(); return; }
+  if (!PAY.people.length) { guardSal(); if (VIEWER) return; }
   const L = PAY.people.filter(p => salF.pg === 'all' || (salF.pg === 'off' ? p.active === false : p.group === salF.pg && p.active !== false))
     .sort((a, b) => a.group.localeCompare(b.group) || (b.active !== false) - (a.active !== false) || (+b.salary || 0) - (+a.salary || 0));
-  const sum = L.filter(p => p.active !== false).reduce((a, p) => a + (+p.salary || 0), 0);
-  $('#view').innerHTML = `<div class="row">${VIEWER ? '' : '<button class="pri" id="ppAdd">➕ شخص جديد</button>'}<select id="ppG"><option value="all">الكل</option><option value="emp">الموظفون (يوم 7)</option><option value="tch">المعلمون (يوم 21)</option><option value="off">غير نشط</option></select></div>
-  <div class="scroll"><table><thead><tr><th>الاسم</th><th>المجموعة</th><th>الوظيفة</th><th class="n">الراتب الشهري</th><th>طريقة الدفع</th><th>ملاحظات</th></tr></thead><tbody>
-  ${L.map(p => `<tr data-pp="${esc(p.id)}" class="${VIEWER ? '' : 'ed'}" style="${p.active === false ? 'opacity:.55' : ''}"><td>${esc(p.name)}${p.nameTr ? `<div class="mut" style="font-size:11.5px" dir="ltr">${esc(p.nameTr)}</div>` : ''}</td><td>${esc(GRPN[p.group] || '')}${p.active === false ? ' <span class="mut">(غير نشط)</span>' : ''}</td><td>${esc(p.job || '')}</td><td class="n"><b>${TL(+p.salary || 0)}</b></td><td>${esc(PMETH[p.method] || '—')}</td><td style="font-size:12px">${esc(p.notes || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="mut">لا أحد بعد.</td></tr>'}
-  ${L.length ? `<tr><td colspan="3"><b>المجموع (النشطون)</b></td><td class="n"><b>${TL(sum)}</b></td><td colspan="2"></td></tr>` : ''}</tbody></table></div>
-  ${VIEWER ? '' : '<p class="mut" style="font-size:12px">الراتب الشهري هنا يُستخدم عند إنشاء شهر جديد. لتعديل مبلغ شهر معيّن افتح صفحة «الشهر».</p>'}`;
+  const sum = L.filter(p => p.active !== false).reduce((a, p) => a + (+p.salary || 0), 0), dis = VIEWER ? 'disabled' : '';
+  const box = PAY.people.length ? '' : $('#view').innerHTML;
+  $('#view').innerHTML = box + `<div class="row">${VIEWER ? '' : '<button class="pri" id="ppAdd">➕ شخص جديد</button>'}<select id="ppG"><option value="all">الكل</option><option value="emp">الموظفون (يوم 7، حتى سبتمبر)</option><option value="tch">المعلمون (يوم 21، حتى يونيو)</option><option value="off">غير نشط</option></select></div>
+  <div class="scroll"><table><thead><tr><th>الاسم</th><th>المجموعة</th><th>الوظيفة</th><th class="n">الراتب الثابت (₺)</th><th></th></tr></thead><tbody>
+  ${L.map(p => `<tr data-pp="${esc(p.id)}" style="${p.active === false ? 'opacity:.55' : ''}"><td>${esc(p.name)}${p.nameTr ? `<div class="mut" style="font-size:11.5px" dir="ltr">${esc(p.nameTr)}</div>` : ''}</td><td>${esc(GRPN[p.group] || '')}${p.active === false ? ' <span class="mut">(غير نشط)</span>' : ''}</td><td>${esc(p.job || '')}</td>
+   <td class="n"><input data-sal type="number" step="any" ${dis} style="width:110px;font-weight:700" value="${+p.salary || ''}"></td><td>${VIEWER ? '' : '<button class="payb" data-ed>✏️</button>'}</td></tr>`).join('') || '<tr><td colspan="5" class="mut">لا أحد بعد.</td></tr>'}
+  ${L.length ? `<tr><td colspan="3"><b>المجموع الشهري (النشطون)</b></td><td class="n"><b id="ppSum">${TL(sum)}</b></td><td></td></tr>` : ''}</tbody></table></div>
+  ${VIEWER ? '' : '<p class="mut" style="font-size:12px">غيّر الراتب الثابت وسيظهر وحده في كل الأشهر القادمة (المعلمون حتى يونيو، الموظفون حتى سبتمبر). الأشهر التي استلمها أو التي كتبت لها رقماً خاصاً لا تتغيّر.</p>'}`;
   $('#ppG').value = salF.pg; $('#ppG').onchange = e => { salF.pg = e.target.value; vSalPeople(); };
   if ($('#ppAdd')) $('#ppAdd').onclick = () => editPerson(null);
-  const tb = $('#view').querySelector('tbody'); if (tb) tb.onclick = e => { const tr = e.target.closest('tr[data-pp]'); if (tr && !VIEWER) editPerson(tr.dataset.pp); };
+  const tb = $('#view').querySelector('tbody');
+  tb.onclick = e => { const b = e.target.closest('[data-ed]'), tr = e.target.closest('tr[data-pp]'); if (b && tr) editPerson(tr.dataset.pp); };
+  tb.onchange = async e => { if (!e.target.matches('[data-sal]') || VIEWER) return; const id = e.target.closest('tr').dataset.pp, p = byId(id), v = r2p(e.target.value);
+    if (v === r2p(p.salary)) return; e.target.disabled = true;
+    try { await mutatePay(c => { const x = c.people.find(y => y.id === id); x.salary = v; x.edited = true; return c; }, false); audit('الرواتب', 'تعديل الراتب الثابت', p.name, [{ f: 'الراتب الثابت', old: hv(p.salary), new: hv(v) }]); salKpis();
+      if ($('#ppSum')) $('#ppSum').textContent = TL(PAY.people.filter(x => L.some(l => l.id === x.id) && x.active !== false).reduce((a, x) => a + (+x.salary || 0), 0)); }
+    catch (err) { alert('لم يُحفظ: ' + (err.code || err.message)); vSalPeople(); } finally { e.target.disabled = false; } };
 }
-const AUD_P = { name: 'الاسم', nameTr: 'الاسم بالتركي', group: 'المجموعة', job: 'الوظيفة', salary: 'الراتب الشهري', method: 'طريقة الدفع', active: 'نشط', notes: 'ملاحظات' };
+const AUD_P = { name: 'الاسم', nameTr: 'الاسم بالتركي', group: 'المجموعة', job: 'الوظيفة', salary: 'الراتب الثابت', from: 'يبدأ من شهر', active: 'نشط', notes: 'ملاحظات' };
 function editPerson(id) {
-  const isNew = !id, p = isNew ? { id: 'p' + Date.now().toString(36), name: '', nameTr: '', group: salF.grp, job: '', salary: '', method: 'cash', active: true, notes: '' } : byId(id);
+  const isNew = !id, p = isNew ? { id: 'p' + Date.now().toString(36), name: '', nameTr: '', group: salF.grp, job: '', salary: '', from: todayStr().slice(0, 7), active: true, notes: '' } : byId(id);
+  const opts = [...new Set([...yearMonths('emp'), ...yearMonths('tch')])].sort();
   pyForm(isNew ? 'شخص جديد' : 'تعديل: ' + p.name, `<label>الاسم<input id="ppN" type="text" value="${esc(p.name)}"></label>
    <label>الاسم بالتركي / الإنجليزي<input id="ppT" type="text" dir="ltr" value="${esc(p.nameTr || '')}"></label>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>المجموعة<select id="ppGr"><option value="emp">الموظفون — يوم 7</option><option value="tch">المعلمون — يوم 21</option></select></label><label>الوظيفة<input id="ppJ" type="text" value="${esc(p.job || '')}"></label></div>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${numIn('ppS', 'الراتب الشهري (₺)', p.salary)}<label>طريقة الدفع المعتادة<select id="ppM"><option value="cash">نقداً</option><option value="bank">حوالة</option><option value="both">نقداً وحوالة</option></select></label></div>
-   <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ppA" style="width:auto" ${p.active !== false ? 'checked' : ''}> نشط (يدخل في الأشهر الجديدة)</label>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${numIn('ppS', 'الراتب الثابت (₺)', p.salary)}<label>يبدأ من شهر<select id="ppF">${opts.map(m => `<option value="${m}">${esc(monthName(m))}</option>`).join('')}</select></label></div>
+   <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ppA" style="width:auto" ${p.active !== false ? 'checked' : ''}> نشط (يظهر في الأشهر القادمة)</label>
    <label>ملاحظات<input id="ppNo" type="text" value="${esc(p.notes || '')}"></label>`,
   async () => {
-    const rec = { ...p, name: $('#ppN').value.trim(), nameTr: $('#ppT').value.trim(), group: $('#ppGr').value, job: $('#ppJ').value.trim(), salary: r2p($('#ppS').value), method: $('#ppM').value, active: $('#ppA').checked, notes: $('#ppNo').value.trim(), edited: true };
+    const rec = { ...p, name: $('#ppN').value.trim(), nameTr: $('#ppT').value.trim(), group: $('#ppGr').value, job: $('#ppJ').value.trim(), salary: r2p($('#ppS').value), from: $('#ppF').value, active: $('#ppA').checked, notes: $('#ppNo').value.trim(), edited: true };
     if (!rec.name) { alert('اكتب الاسم.'); return false; }
     rec.key = rec.key || payKey(rec.name);
     const d = diffRec(isNew ? {} : p, rec, AUD_P); if (!d.length) return;
-    // months still to come (pay day not reached, nothing paid yet) follow the new salary / group
-    const t = todayStr(), up = Object.entries(PAY.months).filter(([k, m]) => payDay(k.slice(0, 3), k.slice(4)) >= t && (!m.e[rec.id] || entSt(m.e[rec.id]).paid === 0));
-    let follow = false;
-    if (!isNew && up.length && (rec.salary !== r2p(p.salary) || rec.group !== p.group || rec.active !== (p.active !== false))) follow = confirm('تطبيق التغيير على الأشهر القادمة التي أُنشئت ولم يُدفع فيها شيء بعد؟');
-    await mutatePay(c => {
-      const i = c.people.findIndex(x => x.id === rec.id); if (i >= 0) c.people[i] = rec; else c.people.push(rec);
-      if (isNew || follow) for (const [k, m] of Object.entries(c.months)) {
-        if (payDay(k.slice(0, 3), k.slice(4)) < t) continue; m.e = m.e || {}; const e = m.e[rec.id];
-        if (e && entSt(e).paid > 0) continue;
-        if (rec.active !== false && k.startsWith(rec.group + '|')) m.e[rec.id] = { ...(e || { cash: 0, bank: 0, date: '', note: '', src: 'site' }), net: rec.salary };
-        else if (e) delete m.e[rec.id];
-      }
-      return c;
-    });
+    await mutatePay(c => { const i = c.people.findIndex(x => x.id === rec.id); if (i >= 0) c.people[i] = rec; else c.people.push(rec); return c; });
     audit('الرواتب', isNew ? 'إضافة شخص' : 'تعديل شخص', rec.name, d); notice('تم الحفظ ✓', 'ok');
   });
-  $('#ppGr').value = p.group || 'emp'; $('#ppM').value = p.method || 'cash';
+  $('#ppGr').value = p.group || 'emp'; $('#ppF').value = opts.includes(p.from) ? p.from : opts[0];
 }
 
-// ----- import from the مرتبات workbook (read only) -----
-// Builds the new people list and months from the workbook. Records already edited in the site are kept as they are.
+// ----- import from the مرتبات workbook (read only): names, salaries, days absent, received or not -----
+// Records already edited in the site are kept as they are.
 function planImport(base, P) {
   const people = JSON.parse(JSON.stringify(base.people || [])), months = JSON.parse(JSON.stringify(base.months || {}));
   const byKey = new Map(people.map(p => [p.key || payKey(p.name), p]));
-  const st = { add: 0, upd: 0, keep: 0, newP: [], sheets: [] };
+  const st = { add: 0, upd: 0, keep: 0, newP: [] };
   let n = 0;
   [...P].sort((a, b) => a.month.localeCompare(b.month) || a.group.localeCompare(b.group)).forEach(s => {
     const k = pkey(s.group, s.month), m = months[k] || (months[k] = { e: {} }); m.e = m.e || {}; m.sheet = s.sheet;
     s.rows.forEach(r => {
       let p = byKey.get(r.key);
-      const meth = r.cash > 0 && r.bank > 0 ? 'both' : r.bank > 0 ? 'bank' : r.cash > 0 ? 'cash' : null;
-      if (!p) { p = { id: 'p' + Date.now().toString(36) + (n++).toString(36), key: r.key, name: r.name, nameTr: r.nameTr, group: s.group, job: r.job, salary: r.base, method: meth || 'cash', active: true, oldOwed: 0, notes: '' }; people.push(p); byKey.set(r.key, p); st.newP.push(p); }
-      else if (!p.edited) { if (r.base) p.salary = r.base; if (r.job) p.job = r.job; if (r.nameTr && !p.nameTr) p.nameTr = r.nameTr; if (meth) p.method = meth; p.group = s.group; }
-      const ne = { net: r.net, cash: r.cash, bank: r.bank, date: '', note: r.notes, flag: r.flags.join(' · '), src: 'excel', x: { base: r.base, overtime: r.overtime, bonus: r.bonus, service: r.service, abs: r.absDays, row: r.row } };
+      if (!p) { p = { id: 'p' + Date.now().toString(36) + (n++).toString(36), key: r.key, name: r.name, nameTr: r.nameTr, group: s.group, job: r.job, salary: r.base, from: s.month, active: true, oldOwed: 0, notes: '' }; people.push(p); byKey.set(r.key, p); st.newP.push(p); }
+      else if (!p.edited) { if (r.base) p.salary = r.base; if (r.job) p.job = r.job; if (r.nameTr && !p.nameTr) p.nameTr = r.nameTr; p.group = s.group; if (!p.from || s.month < p.from) p.from = s.month; }
+      const paid = r.net > 0 && r.cash + r.bank >= r.net - 0.5;
+      const ne = { net: r.net, abs: r.absDays || 0, paid, note: r.notes, flag: r.flags.filter(f => !/أكبر/.test(f)).join(' · '), src: 'excel', x: { row: r.row } };
       const old = m.e[p.id];
       if (old && old.edited) st.keep++;
-      else { if (!old) st.add++; else if (old.net !== ne.net || old.cash !== ne.cash || old.bank !== ne.bank) st.upd++; m.e[p.id] = ne; }
+      else { if (!old) st.add++; else if (old.net !== ne.net || isPaid(old) !== paid || (+old.abs || 0) !== ne.abs) st.upd++; m.e[p.id] = ne; }
     });
   });
-  return { data: { ...base, people, months }, st };
+  return { data: { ...base, start: P.start || base.start, people, months }, st };
 }
 function vSalImport() {
   if (VIEWER) { $('#view').innerHTML = '<p class="mut">الاستيراد للمدير فقط.</p>'; return; }
   const P = IMP && IMP.P;
   let prev = '';
   if (P) {
-    const { data, st } = planImport(PAY, P);
-    const keep = PAY; PAY = data; const O = owedList(); PAY = keep;
+    const { data, st } = planImport(PAY, P), keep = PAY; PAY = data; const O = owedList(); PAY = keep;
     prev = `<h2>ما قرأته من «${esc(IMP.name)}»</h2>
-    <div class="scroll"><table><tr><th>الورقة</th><th>المجموعة</th><th>الشهر (يوم الدفع)</th><th class="n">العدد</th><th class="n">المستحق</th><th class="n">المدفوع (نقداً + حوالة)</th><th class="n">لم يُدفع</th></tr>
-    ${[...P].sort((a, b) => a.group.localeCompare(b.group) || a.month.localeCompare(b.month)).map(s => { const net = s.rows.reduce((a, r) => a + r.net, 0), paid = s.rows.reduce((a, r) => a + r.cash + r.bank, 0), un = s.rows.reduce((a, r) => a + Math.max(r.net - r.cash - r.bank, 0), 0);
-      return `<tr><td>${esc(s.sheet.trim())}</td><td>${GRPN[s.group]}</td><td>${esc(monthName(s.month))} (${dmy(payDay(s.group, s.month))})</td><td class="n">${s.rows.length}</td><td class="n">${TL(net)}</td><td class="n">${TL(paid)}</td><td class="n">${un > 0.5 ? `<b style="color:var(--red)">${TL(un)}</b>` : '—'}</td></tr>`; }).join('')}</table></div>
-    <div class="msg">أشخاص جدد: <b>${st.newP.length}</b> (موظفون ${st.newP.filter(p => p.group === 'emp').length} · معلمون ${st.newP.filter(p => p.group === 'tch').length}) · أسطر شهرية جديدة ${st.add} · تتحدّث ${st.upd}${st.keep ? ` · <b>${st.keep}</b> عدّلتها في الموقع وستبقى كما هي` : ''}</div>
-    <h2>من لم يستلم بعد حسب الملف</h2>
+    <div class="scroll"><table><tr><th>الورقة</th><th>المجموعة</th><th>الشهر (يوم الدفع)</th><th class="n">العدد</th><th class="n">مجموع الرواتب</th><th class="n">أيام غياب</th><th class="n">لم يستلم</th></tr>
+    ${[...P].sort((a, b) => a.group.localeCompare(b.group) || a.month.localeCompare(b.month)).map(s => { const net = s.rows.reduce((a, r) => a + r.net, 0), days = s.rows.reduce((a, r) => a + (r.absDays || 0), 0), un = s.rows.filter(r => r.net > 0 && r.cash + r.bank < r.net - 0.5);
+      return `<tr><td>${esc(s.sheet.trim())}</td><td>${GRPN[s.group]}</td><td>${esc(monthName(s.month))} (${dmy(payDay(s.group, s.month))})</td><td class="n">${s.rows.length}</td><td class="n">${TL(net)}</td><td class="n">${days || '—'}</td><td class="n">${un.length ? `<b style="color:var(--red)">${un.length} · ${TL(un.reduce((a, r) => a + r.net, 0))}</b>` : '—'}</td></tr>`; }).join('')}</table></div>
+    <div class="msg">أشخاص جدد: <b>${st.newP.length}</b> (موظفون ${st.newP.filter(p => p.group === 'emp').length} · معلمون ${st.newP.filter(p => p.group === 'tch').length}). الراتب الثابت لكل شخص = راتبه الأساسي في آخر شهر في الملف، ويظهر وحده في الأشهر القادمة حتى يونيو للمعلمين وسبتمبر للموظفين.${st.keep ? ` <b>${st.keep}</b> سطر عدّلته في الموقع يبقى كما هو.` : ''}</div>
+    <h2>من لم يستلم حسب الملف</h2>
     <table>${O.map(x => `<tr><td>${esc(x.p.name)}</td><td>${x.M.map(mm => esc(monthName(mm.ym)) + ': ' + TL(mm.rem)).join('، ')}</td><td class="n"><b>${TL(x.total)}</b></td></tr>`).join('') || '<tr><td class="mut">لا أحد.</td></tr>'}</table>
-    <p class="mut" style="font-size:12.5px">العملة: الليرة التركية ₺ (ورقة الموظفين لشهر 12 مكتوب فيها TL، والمبالغ بحجم رواتب بالليرة). NAKIT وHAVALE = ما استُلم فعلاً، حسب دليل الألوان في الملف. الملف نفسه لا يتغيّر.</p>
+    <p class="mut" style="font-size:12.5px">العملة: الليرة التركية ₺. «استلم» = في الملف مبلغ في عمودَي NAKIT/HAVALE يغطي الراتب. الملف نفسه لا يتغيّر.</p>
     <div class="row"><button class="pri" id="impSave">✓ حفظ في الموقع</button><button class="payb" id="impX">إلغاء</button></div>`;
   }
-  $('#view').innerHTML = `<p>اقرأ ملف الرواتب (مرتبات) مرة واحدة لتعبئة الموظفين والمعلمين والأشهر. يُقرأ الملف فقط ولا يُكتب فيه شيء.</p>
+  $('#view').innerHTML = `<p>اقرأ ملف الرواتب (مرتبات) مرة واحدة: الأسماء، الرواتب، وأيام الغياب. يُقرأ الملف فقط ولا يُكتب فيه شيء.</p>
   <div class="row"><button class="payb" id="impFile">📂 اختيار ملف الرواتب من جهازك</button>${SALWB ? '<button class="payb" id="impOD">☁️ من ملف الرواتب المربوط في OneDrive</button>' : ''}<input type="file" id="impIn" accept=".xlsx,.xlsm" class="hide"></div>
-  ${PAY.people.length ? `<p class="mut" style="font-size:12.5px">في الموقع الآن ${PAY.people.length} شخص و${Object.keys(PAY.months).length} شهر. الاستيراد مرة أخرى يضيف الجديد ويحدّث ما لم تعدّله بيدك.</p>` : ''}${prev}`;
+  ${PAY.people.length ? `<p class="mut" style="font-size:12.5px">في الموقع الآن ${PAY.people.length} شخص. الاستيراد مرة أخرى يضيف الجديد ويحدّث ما لم تعدّله بيدك.</p>` : ''}${prev}`;
   const take = (wb, name) => { const P2 = parsePayroll(XLSX, wb); if (!P2.length) { notice('لم أجد في الملف أوراق رواتب فيها عمود «اسم الموظف».', 'err'); return; } IMP = { P: P2, name }; notice(''); vSalImport(); };
   $('#impFile').onclick = () => $('#impIn').click();
   $('#impIn').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { take(XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true, sheetRows: 1500 }), f.name); } catch (err) { notice('تعذّر قراءة الملف: ' + esc(err.message), 'err'); } };
@@ -1911,7 +1905,7 @@ function vSalImport() {
     try {
       let st = null; await mutatePay(c => { const r = planImport(c, IMP.P); st = r.st; return r.data; });
       audit('الرواتب', 'استيراد من Excel', IMP.name, [{ f: 'أشخاص جدد', old: '', new: String(st.newP.length) }, { f: 'أسطر جديدة', old: '', new: String(st.add) }, { f: 'أسطر تحدّثت', old: '', new: String(st.upd) }, { f: 'أسطر بقيت كما عدّلتها', old: '', new: String(st.keep) }]);
-      IMP = null; tab = 's_owed'; renderAll(); notice(`تم الاستيراد ✓ — ${st.newP.length} شخص جديد، ${st.add} سطر شهري.`, 'ok');
+      IMP = null; tab = 's_month'; renderAll(); notice(`تم الاستيراد ✓ — ${st.newP.length} شخص جديد.`, 'ok');
     } catch (err) { e.target.disabled = false; alert('لم يُحفظ: ' + (err.code || err.message)); }
   };
 }

@@ -457,5 +457,6 @@ export function parsePayroll(XLSX, wb) {
     }
     if (list.length) out.push({ sheet: name, group, month: year + '-' + String(mon).padStart(2, '0'), rows: list });
   }
+  out.start = start; // school year's first calendar year, e.g. 2026 for 2026-2027
   return out;
 }
