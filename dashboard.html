@@ -228,7 +228,7 @@ let live = false; // true only when data came from OneDrive (so edits can be wri
 let SRC = { main: null, sal: null }; // {driveId,itemId,name}
 let undoStack = [];
 const TL = n => n == null ? '—' : '₺' + Math.round(n).toLocaleString('en');
-const TABS_SAL = [['s_month', 'الشهر'], ['s_year', 'السنة كاملة'], ['s_owed', 'المتأخرات'], ['s_people', 'الرواتب الثابتة'], ['s_import', 'استيراد من Excel']];
+const TABS_SAL = [['s_month', 'الشهر'], ['s_year', 'السنة كاملة'], ['s_owed', 'المتأخرات'], ['s_people', 'الرواتب الثابتة']];
 const TABS_SD = [['d_over', 'نظرة عامة'], ['d_list', 'قائمة الديون'], ['d_plan', 'خطة السداد'], ['d_cash', 'توقع السيولة (13 أسبوع)']];
 const TABS_REQ = [['r_open', 'المفتوحة'], ['r_done', 'المنجزة']];
 const TABS_FIN = [['overview', 'نظرة عامة'], ['students', 'الطلاب'], ['families', 'العائلات'], ['groups', 'الشركات والملحقية'], ['debts', 'الديون السابقة'], ['payments', 'آخر الدفعات'], ['checks', 'ملاحظات على البيانات']];
@@ -1681,7 +1681,7 @@ function salKpis() {
     kpi('فات يوم دفعها ولم تُستلم', TL(tot), `${O.length} شخص`, tot ? 'red' : 'grn') + kpi('لهم شهران أو أكثر', two, 'شخص', two ? 'red' : '') +
     kpi('الرواتب الشهرية الثابتة', TL(PAY.people.filter(p => p.active !== false).reduce((a, p) => a + (+p.salary || 0), 0)), `موظفون ${PAY.people.filter(p => p.group === 'emp' && p.active !== false).length} · معلمون ${PAY.people.filter(p => p.group === 'tch' && p.active !== false).length}`);
 }
-const salEmpty = () => `<div class="empty">لا توجد بيانات رواتب في الموقع بعد.${VIEWER ? '' : '<br><button class="pri" data-go-imp style="margin-top:10px">📥 استيراد من ملف الرواتب</button>'}</div>`;
+const salEmpty = () => `<div class="empty">لا توجد بيانات رواتب في الموقع بعد. أضف الأشخاص من «الرواتب الثابتة».</div>`;
 function guardSal() {
   if (PAYERR) { $('#view').innerHTML = `<div class="msg err">تعذّر قراءة بيانات الرواتب: ${esc(PAYERR)}</div>`; return false; }
   if (!PAY.people.length) { $('#view').innerHTML = salEmpty(); const b = $('#view').querySelector('[data-go-imp]'); if (b) b.onclick = () => { tab = 's_import'; renderTabs(); renderView(); }; return false; }
